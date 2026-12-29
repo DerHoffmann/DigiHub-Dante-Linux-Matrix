@@ -1,0 +1,49 @@
+name: Installation
+# Komplette Installation auf einem frischen Debian 13 mit laufendem systemd, wie auf einem neuen PC.
+on:
+  push:
+    paths: ['*.sh', 'mischer/**', '.github/workflows/installation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  debian13:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Frisches Debian 13 starten
+        run: |
+          docker build -t frisch - <<'D'
+          FROM debian:trixie
+          RUN apt-get update && apt-get install -y systemd systemd-sysv libpam-systemd dbus sudo wget iproute2 procps
+          RUN useradd -m -s /bin/bash tester && echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester
+          CMD ["/sbin/init"]
+          D
+          docker run -d --name pc --privileged --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run --tmpfs /run/lock frisch
+          sleep 5
+          docker cp . pc:/home/tester/quelle
+          docker exec pc chown -R tester /home/tester/quelle
+      - name: Installieren wie ein Benutzer
+        run: |
+          # Wie "wget | bash", nur kommt das Projekt aus diesem Stand statt aus dem Netz.
+          docker exec pc sudo -iu tester bash -c 'git --version 2>/dev/null; sed "s|^PROJEKT=.*|PROJEKT=/home/tester/quelle|" quelle/setup.sh | bash'
+      - name: Pruefen
+        run: |
+          docker exec pc sudo -iu tester bash -c '
+            set -e
+            systemctl is-active inferno-uhr
+            grep NAME /etc/alsa/conf.d/60-inferno.conf
+            grep -E "NAME \"Inferno-[0-9A-F]{12}\"" /etc/alsa/conf.d/60-inferno.conf >/dev/null
+            export XDG_RUNTIME_DIR=/run/user/$(id -u)
+            systemctl --user is-enabled inferno-mischer
+            systemctl --user is-active inferno-mischer
+            loginctl show-user tester -p Linger | grep yes
+            sleep 10; curl -fs http://$(hostname -I | cut -d" " -f1):8080/api/v1/busse | head -c 200'
+      - name: Neustart des Rechners
+        run: |
+          docker restart pc && sleep 20
+          docker exec pc sudo -iu tester bash -c 'curl -fs http://$(hostname -I | cut -d" " -f1):8080/api/v1/busse | head -c 60; echo; systemctl is-active inferno-uhr'
+      - name: Protokoll bei Fehlern
+        if: failure()
+        run: docker exec pc journalctl -n 80 --no-pager

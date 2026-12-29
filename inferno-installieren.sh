@@ -82,6 +82,9 @@ fi
 [ -e "/sys/class/net/$ANSCHLUSS" ] || fehler "Den Anschluss '$ANSCHLUSS' gibt es nicht. Anzeigen mit: ip -br addr"
 IP="$(ip -4 -o addr show dev "$ANSCHLUSS" scope global | awk '{sub(/\/.*/, "", $4); print $4; exit}')"
 [ -n "$IP" ] || fehler "Der Anschluss '$ANSCHLUSS' hat keine IPv4-Adresse."
+if [ -z "$GERAETENAME" ] && [ -r "$ALSA_KONFIG" ]; then    # schon eingerichtet: Namen behalten
+    GERAETENAME="$(sed -n 's/^ *NAME "\(.*\)"$/\1/p' "$ALSA_KONFIG")"
+fi
 if [ -z "$GERAETENAME" ]; then
     MAC="$(tr -d ':' < "/sys/class/net/$ANSCHLUSS/address")"
     GERAETENAME="Inferno-${MAC^^}"

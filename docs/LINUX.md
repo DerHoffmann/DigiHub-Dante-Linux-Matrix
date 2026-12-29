@@ -12,28 +12,32 @@
 2. Beim **Root-Passwort das Feld leer lassen**. Dann darf dein Benutzer `sudo` benutzen.
 3. Bei der Softwareauswahl reichen **SSH-Server** und **Standard-Systemwerkzeuge**. Eine grafische Oberfläche ist nicht nötig.
 
-## 2. Projekt holen
+## 2. Alles installieren
 
-Ist das GitHub-Projekt privat, musst du dich einmal anmelden:
+Als normaler Benutzer anmelden, direkt am PC oder per SSH.
+
+**GitHub-Projekt öffentlich:** ein Befehl genügt.
+
+```bash
+wget -qO- https://raw.githubusercontent.com/DerHoffmann/DigiHub-Dante-Linux-Matrix/main/setup.sh | bash
+```
+
+**GitHub-Projekt privat:** einmal bei GitHub anmelden, dann installieren.
 
 ```bash
 sudo apt update && sudo apt install -y git gh
 gh auth login
 gh repo clone DerHoffmann/DigiHub-Dante-Linux-Matrix
-cd DigiHub-Dante-Linux-Matrix
+bash DigiHub-Dante-Linux-Matrix/setup.sh
 ```
 
-## 3. Einrichten
+Das dauert einige Minuten und fragt nach deinem Passwort. Den Netzwerkanschluss findet das Skript selbst.
 
-```bash
-bash setup.sh
-```
-
-Das dauert einige Minuten und fragt nach deinem Passwort. Den Netzwerkanschluss findet das Skript selbst. Hat der Rechner mehrere, gib ihn an. Er muss auch der Anschluss mit der Standardroute sein, denn darüber bestimmt der Mischer seine Adresse:
+Hat der Rechner mehrere Anschlüsse, kannst du ihn angeben. Es muss der Anschluss mit der Standardroute sein, denn darüber bestimmt der Mischer seine Adresse:
 
 ```bash
 ip -br addr
-bash setup.sh enp1s0
+bash DigiHub-Dante-Linux-Matrix/setup.sh enp1s0
 ```
 
 Danach `http://<IP-des-Rechners>:8080` öffnen. Ab jetzt startet alles mit dem Rechner.
@@ -53,7 +57,7 @@ bash mischer/mischer.sh name Studio-1
 bash mischer/mischer.sh name
 ```
 
-## 4. Von der VM umziehen
+## 3. Von der VM umziehen
 
 1. In der VM den Mischer anhalten und seinen Autostart ausschalten:
    ```bash
@@ -61,7 +65,7 @@ bash mischer/mischer.sh name
    ```
 2. Auf dem neuen Rechner die Busse unter **Calls** oder **Clients** neu anlegen. Lautstärken und Dante-Verbindungen gehören zum Namen des Mischers und müssen neu gesetzt werden.
 
-## 5. Für den Dauerbetrieb
+## 4. Für den Dauerbetrieb
 
 - Dem Rechner im Router eine **feste IP-Adresse** geben.
 - Im BIOS „Nach Stromausfall einschalten“ aktivieren.
@@ -73,11 +77,10 @@ bash mischer/mischer.sh name
 ## Aktualisieren
 
 ```bash
-cd DigiHub-Dante-Linux-Matrix
-git pull
-bash mischer/bauen.sh
-bash mischer/mischer.sh neustart
+cd ~/DigiHub-Dante-Linux-Matrix && git pull && bash setup.sh
 ```
+
+Einstellungen und Dante-Name bleiben erhalten. Der Ton ist dabei kurz weg.
 
 ## Wenn etwas nicht klappt
 

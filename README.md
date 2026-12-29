@@ -1,6 +1,7 @@
 # DigiHub-Dante-Linux-Matrix
 
 [![Test](https://github.com/DerHoffmann/DigiHub-Dante-Linux-Matrix/actions/workflows/test.yml/badge.svg)](https://github.com/DerHoffmann/DigiHub-Dante-Linux-Matrix/actions/workflows/test.yml)
+[![Installation](https://github.com/DerHoffmann/DigiHub-Dante-Linux-Matrix/actions/workflows/installation.yml/badge.svg)](https://github.com/DerHoffmann/DigiHub-Dante-Linux-Matrix/actions/workflows/installation.yml)
 
 Audio-Mischer für Dante-Netze unter Linux, bedient im Browser. Geräte im Netz anklicken, und jeder hört alle anderen, aber nicht sich selbst (N-1).
 
@@ -25,21 +26,22 @@ Dante läuft hier über das inoffizielle Projekt [Inferno](https://github.com/te
 
 ## Installation
 
-Optional unter Windows eine Hyper-V-VM anlegen (PowerShell als Administrator, `Ethernet` durch den eigenen Anschluss ersetzen):
+1. [Debian 13](https://www.debian.org/distrib/) auf dem PC installieren, dabei das **Root-Passwort leer lassen**.
+2. Als normaler Benutzer anmelden und diesen Befehl ausführen:
+
+```bash
+wget -qO- https://raw.githubusercontent.com/DerHoffmann/DigiHub-Dante-Linux-Matrix/main/setup.sh | bash
+```
+
+Der Befehl geht nur, wenn dieses GitHub-Projekt öffentlich ist. Ist es privat, stehen die Schritte im **[Linux-Setup](docs/LINUX.md)**.
+
+Das Skript installiert Inferno, die Dante-Uhr und den Mischer und startet alles künftig mit dem Rechner. Am Ende zeigt es die Adresse für den Browser. Nochmal ausführen aktualisiert alles.
+
+Statt eines eigenen PCs geht unter Windows auch eine Hyper-V-VM (PowerShell als Administrator, `Ethernet` durch den eigenen Anschluss ersetzen):
 
 ```powershell
 .\vm-erstellen.ps1 -Iso C:\Pfad\debian.iso -Anschluss "Ethernet"
 ```
-
-In Debian als normaler Benutzer:
-
-```bash
-git clone https://github.com/DerHoffmann/DigiHub-Dante-Linux-Matrix.git
-cd DigiHub-Dante-Linux-Matrix
-bash setup.sh
-```
-
-`setup.sh` installiert Inferno, baut den Mischer und startet ihn künftig mit dem Rechner. Einzelheiten für einen echten Linux-Rechner: **[Linux-Setup](docs/LINUX.md)**. Danach im Browser `http://<IP-des-Rechners>:8080` öffnen.
 
 ## Bedienung
 

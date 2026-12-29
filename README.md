@@ -36,7 +36,7 @@ In Debian als normaler Benutzer:
 ```bash
 git clone https://github.com/DerHoffmann/DigiHub-Dante-Linux-Matrix.git
 cd DigiHub-Dante-Linux-Matrix
-GERAETENAME=DigiHub-Mixer bash setup.sh
+bash setup.sh
 ```
 
 `setup.sh` installiert Inferno, baut den Mischer und startet ihn künftig mit dem Rechner. Einzelheiten für einen echten Linux-Rechner: **[Linux-Setup](docs/LINUX.md)**. Danach im Browser `http://<IP-des-Rechners>:8080` öffnen.
@@ -51,6 +51,7 @@ Schritt für Schritt: **[Anleitung](docs/ANLEITUNG.md)**. Von außen steuern: **
 | `bash mischer/mischer.sh stop` | anhalten bis zum nächsten Rechnerstart |
 | `bash mischer/mischer.sh neustart` | neu starten |
 | `bash mischer/mischer.sh status` | Zustand anzeigen |
+| `bash mischer/mischer.sh name` | Dante-Namen auf `Inferno-<MAC-Adresse>` setzen |
 | `bash mischer/mischer.sh log` | letzte Meldungen anzeigen |
 
 ## Sicherheit

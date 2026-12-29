@@ -380,6 +380,27 @@ class Mixer:
             self.apply(*({"t": "cross", "i": 2 * a + i, "o": 2 * b + o, "on": a != b and i == o}
                          for a in used for b in used for i in (0, 1) for o in (0, 1)))
 
+    def renamed(self, old):
+        """Geraete, die noch unseren alten Namen empfangen, auf den neuen umstellen."""
+        if not isinstance(old, str) or not 0 < len(old) < 64:
+            raise ValueError("Alter Name fehlt")
+        with self.client_lock:
+            info = self.dante.info
+            if not info["name"]:
+                raise ValueError("Inferno antwortet gerade nicht")
+            if old.lower() in {info["name"].lower()} | {g["name"].lower() for g in info["geraete"]}:
+                raise ValueError(f"{old} ist noch im Netz")
+            failed = []
+            for g in info["geraete"]:
+                for nr, ch in enumerate(g["rx"], 1):
+                    if ch["quelle"] and ch["quelle"]["geraet"].lower() == old.lower():
+                        try:
+                            self.dante.subscribe_remote(g["name"], nr, ch["quelle"]["kanal"])
+                        except ValueError as e:
+                            failed.append(str(e))
+            if failed:
+                raise ValueError("; ".join(sorted(set(failed))))
+
     # --- API je Bus (siehe docs/API.md) --------------------------------------
     def buses(self):
         def level(kind, k):
@@ -770,6 +791,8 @@ def make_handler(mixer, network, hosts):
                     mixer.rename_bus(slot_index(command.get("n")), command.get("name"))
                 elif command.get("t") == "weg":
                     mixer.set_way(slot_index(command.get("n")), command.get("seite"), command.get("wahl"), command.get("ersetzen") is True)
+                elif command.get("t") == "umbenannt":
+                    mixer.renamed(command.get("alt"))
                 elif command.get("t") == "n-1":
                     mixer.restore_n1()
                 elif command.get("t") == "master":

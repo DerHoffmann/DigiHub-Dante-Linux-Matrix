@@ -320,7 +320,7 @@ function haupt(){
   const da=S.clients.map((n,k)=>n?k:-1).filter(k=>k>=0),alle=da.length>0&&da.every(stummBus);
   $("allestumm").textContent=alle?"Stumm für alle aufheben":"Alle stumm";$("allestumm").setAttribute("aria-pressed",alle);$("allestumm").disabled=!da.length;
   $("allestumm").onclick=()=>da.forEach(k=>paar("in",k,{mute:!alle}));
-  $("kurz").textContent=`${da.length} von ${S.clients.length} Bussen belegt · ${D.geraete.length} ${D.geraete.length==1?"Gerät":"Geräte"} im Netz`+(ST?` · ${ST.aussetzer} Aussetzer · CPU ${Math.round(ST.cpu)} %`:"");
+  $("kurz").textContent=(D.name?`Dante-Name: ${D.name} · `:"")+`${da.length} von ${S.clients.length} Bussen belegt · ${D.geraete.length} ${D.geraete.length==1?"Gerät":"Geräte"} im Netz`+(ST?` · ${ST.aussetzer} Aussetzer · CPU ${Math.round(ST.cpu)} %`:"");
 }
 const B_=[]; // Zeilen der Calls-Ansicht
 function busZeile(k){

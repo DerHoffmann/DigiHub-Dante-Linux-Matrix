@@ -26,19 +26,32 @@ cd DigiHub-Dante-Linux-Matrix
 ## 3. Einrichten
 
 ```bash
-GERAETENAME=DigiHub-Mixer bash setup.sh
+bash setup.sh
 ```
 
 Das dauert einige Minuten und fragt nach deinem Passwort. Den Netzwerkanschluss findet das Skript selbst. Hat der Rechner mehrere, gib ihn an. Er muss auch der Anschluss mit der Standardroute sein, denn darüber bestimmt der Mischer seine Adresse:
 
 ```bash
 ip -br addr
-GERAETENAME=DigiHub-Mixer bash setup.sh enp1s0
+bash setup.sh enp1s0
 ```
 
 Danach `http://<IP-des-Rechners>:8080` öffnen. Ab jetzt startet alles mit dem Rechner.
 
-**Wichtig:** Jeder Mischer im Netz braucht einen eigenen `GERAETENAME`. Zwei gleiche Namen stören sich.
+### Name im Dante Controller
+
+Der Mischer heißt dort automatisch `Inferno-` plus die MAC-Adresse des Netzwerkanschlusses, z. B. `Inferno-A1B2C3D4E5F6`. So lassen sich mehrere Linux-Rechner unterscheiden. Die MAC-Adresse steht auch hier:
+
+```bash
+ip -br link
+```
+
+Später umbenennen geht mit dem ersten Befehl, zurück auf die MAC-Adresse mit dem zweiten. Geräte, die den Mischer empfangen und gerade eingeschaltet sind, stellt er dabei mit um:
+
+```bash
+bash mischer/mischer.sh name Studio-1
+bash mischer/mischer.sh name
+```
 
 ## 4. Von der VM umziehen
 

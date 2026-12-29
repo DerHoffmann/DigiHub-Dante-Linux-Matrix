@@ -29,21 +29,9 @@ jobs:
           # Wie "wget | bash", nur kommt das Projekt aus diesem Stand statt aus dem Netz.
           docker exec pc sudo -iu tester bash -c 'git --version 2>/dev/null; sed "s|^PROJEKT=.*|PROJEKT=/home/tester/quelle|" quelle/setup.sh | bash'
       - name: Pruefen
-        run: |
-          docker exec pc sudo -iu tester bash -c '
-            set -e
-            systemctl is-active inferno-uhr
-            grep NAME /etc/alsa/conf.d/60-inferno.conf
-            grep -E "NAME \"Inferno-[0-9A-F]{12}\"" /etc/alsa/conf.d/60-inferno.conf >/dev/null
-            export XDG_RUNTIME_DIR=/run/user/$(id -u)
-            systemctl --user is-enabled inferno-mischer
-            systemctl --user is-active inferno-mischer
-            loginctl show-user tester -p Linger | grep yes
-            sleep 10; curl -fs http://$(hostname -I | cut -d" " -f1):8080/api/v1/busse | head -c 200'
+        run: docker exec pc sudo -iu tester bash quelle/tests/installation-pruefen.sh
       - name: Neustart des Rechners
-        run: |
-          docker restart pc && sleep 20
-          docker exec pc sudo -iu tester bash -c 'curl -fs http://$(hostname -I | cut -d" " -f1):8080/api/v1/busse | head -c 60; echo; systemctl is-active inferno-uhr'
+        run: docker restart pc && sleep 10 && docker exec pc sudo -iu tester bash quelle/tests/installation-pruefen.sh
       - name: Protokoll bei Fehlern
         if: failure()
-        run: docker exec pc journalctl -n 80 --no-pager
+        run: docker exec pc journalctl -n 60 --no-pager -u inferno-uhr -u user@1000

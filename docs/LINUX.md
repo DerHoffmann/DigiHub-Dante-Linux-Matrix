@@ -4,6 +4,7 @@
 
 - PC mit 64-Bit-Prozessor und AVX2 (Intel ab etwa 2013, AMD ab etwa 2015), 4 GB RAM. Ein Raspberry Pi geht nicht.
 - **Kabel-LAN** im selben Netz wie die Dante-Geräte, kein WLAN
+- **Mindestens ein weiteres Dante-Gerät** im Netz, das den Takt vorgibt. Ohne Takt bleibt der Mischer stumm.
 - [Debian 13](https://www.debian.org/distrib/), 64 Bit (amd64)
 
 ## 1. Debian installieren
@@ -84,9 +85,15 @@ Einstellungen und Dante-Name bleiben erhalten. Der Ton ist dabei kurz weg.
 
 ## Wenn etwas nicht klappt
 
+Zuerst alles auf einmal prüfen:
+
+```bash
+bash ~/DigiHub-Dante-Linux-Matrix/tests/installation-pruefen.sh
+```
+
 | Problem | Prüfen |
 |---|---|
 | Seite öffnet nicht | `bash mischer/mischer.sh status` und `bash mischer/mischer.sh log` |
-| „Kein Ton. Dante-Uhr fehlt“ | `systemctl status inferno-uhr` |
+| „Kein Ton. Dante-Uhr fehlt“ | Ist ein anderes Dante-Gerät an, das den Takt vorgibt (im Dante Controller „Leader“)? Dann `systemctl status inferno-uhr` |
 | Keine Dante-Geräte zu sehen | LAN-Kabel, gleiches Netz, richtiger Anschluss in `/etc/inferno/statime.toml` |
 | Firewall aktiv | Dante, PTP und Port 8080 aus dem eigenen Netz erlauben |

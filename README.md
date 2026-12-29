@@ -23,6 +23,7 @@ Dante läuft hier über das inoffizielle Projekt [Inferno](https://github.com/te
 
 - Debian 13 auf einem PC (x86-64 mit AVX2) oder in einer virtuellen Maschine
 - Kabel-LAN im selben Netz wie die Dante-Geräte
+- mindestens ein weiteres Dante-Gerät im Netz, das den Takt vorgibt (Inferno kann das nicht selbst)
 
 ## Installation
 

@@ -15,7 +15,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends ca-certificates curl g++ gcc git libasound2-dev libwebrtc-audio-processing-1-3 nodejs python3
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Skripte und Weboberflaeche auf Schreibfehler pruefen
         run: |
           for f in setup.sh inferno-installieren.sh mischer/*.sh; do bash -n "$f"; done

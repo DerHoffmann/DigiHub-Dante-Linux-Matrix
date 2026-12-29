@@ -17,19 +17,10 @@
 
 Als normaler Benutzer anmelden, direkt am PC oder per SSH.
 
-**GitHub-Projekt öffentlich:** ein Befehl genügt.
+Ein Befehl genügt, ein GitHub-Konto ist nicht nötig:
 
 ```bash
 wget -qO- https://raw.githubusercontent.com/DerHoffmann/DigiHub-Dante-Linux-Matrix/main/setup.sh | bash
-```
-
-**GitHub-Projekt privat:** einmal bei GitHub anmelden, dann installieren.
-
-```bash
-sudo apt update && sudo apt install -y git gh
-gh auth login
-gh repo clone DerHoffmann/DigiHub-Dante-Linux-Matrix
-bash DigiHub-Dante-Linux-Matrix/setup.sh
 ```
 
 Das dauert einige Minuten und fragt nach deinem Passwort. Den Netzwerkanschluss findet das Skript selbst.

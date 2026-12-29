@@ -34,7 +34,7 @@ Dante läuft hier über das inoffizielle Projekt [Inferno](https://github.com/te
 wget -qO- https://raw.githubusercontent.com/DerHoffmann/DigiHub-Dante-Linux-Matrix/main/setup.sh | bash
 ```
 
-Der Befehl geht nur, wenn dieses GitHub-Projekt öffentlich ist. Ist es privat, stehen die Schritte im **[Linux-Setup](docs/LINUX.md)**.
+Mehr dazu, auch bei mehreren Netzwerkanschlüssen, steht im **[Linux-Setup](docs/LINUX.md)**.
 
 Das Skript installiert Inferno, die Dante-Uhr und den Mischer und startet alles künftig mit dem Rechner. Am Ende zeigt es die Adresse für den Browser. Nochmal ausführen aktualisiert alles.
 

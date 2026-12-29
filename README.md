@@ -14,6 +14,7 @@ Dante läuft hier über das inoffizielle Projekt [Inferno](https://github.com/te
 - **Master:** Haupt-Eingang und Haupt-Lautsprecher frei wählbar, auch auf verschiedenen Geräten; belegt einen der 4 Plätze
 - **Filter:** Echofilter (WebRTC AEC) und Rauschfilter (RNNoise, nur für Sprache)
 - **EQ:** 16 Bänder parametrisch für Eingang und Ausgang, mit High Pass, Low Shelf, High Shelf und Live-RTA
+- **API:** Busse per HTTP steuern, z. B. mit Stream Deck oder eigenen Programmen
 - **Matrix:** 8 × 8 mit Lautstärke je Verbindung und Warnung vor Rückkopplung
 - **Statistik:** Laufzeit, Aussetzer, Pakete und CPU
 
@@ -35,15 +36,14 @@ In Debian als normaler Benutzer:
 ```bash
 git clone https://github.com/DerHoffmann/DigiHub-Dante-Linux-Matrix.git
 cd DigiHub-Dante-Linux-Matrix
-bash inferno-installieren.sh
-bash mischer/mischer.sh einrichten
+GERAETENAME=DigiHub-Mixer bash setup.sh
 ```
 
-`einrichten` baut den Mischer und startet ihn künftig mit dem Rechner. Danach im Browser `http://<IP-des-Rechners>:8080` öffnen.
+`setup.sh` installiert Inferno, baut den Mischer und startet ihn künftig mit dem Rechner. Einzelheiten für einen echten Linux-Rechner: **[Linux-Setup](docs/LINUX.md)**. Danach im Browser `http://<IP-des-Rechners>:8080` öffnen.
 
 ## Bedienung
 
-Schritt für Schritt: **[Anleitung](docs/ANLEITUNG.md)**
+Schritt für Schritt: **[Anleitung](docs/ANLEITUNG.md)**. Von außen steuern: **[API](docs/API.md)**
 
 | Befehl | Wirkung |
 |---|---|
@@ -71,5 +71,6 @@ Die Weboberfläche hat **kein Passwort**. Sie antwortet nur Geräten aus dem eig
 | `mischer/server.py` | Webserver und Einstellungen |
 | `mischer/dante.py` | Geräte finden und verbinden |
 | `mischer/index.html` | Weboberfläche |
-| `docs/ANLEITUNG.md` | Anleitung |
+| `setup.sh` | alles auf einmal einrichten |
+| `docs/` | Anleitung, API und Linux-Setup |
 | `tests/` | Tests, laufen bei jeder Änderung auf GitHub |

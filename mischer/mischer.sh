@@ -39,7 +39,7 @@ TimeoutStopSec=15
 [Install]
 WantedBy=default.target
 UNIT
-        loginctl enable-linger
+        loginctl enable-linger 2>/dev/null || sudo loginctl enable-linger "$(id -un)"
         systemctl --user daemon-reload
         systemctl --user enable $DIENST
         systemctl --user restart $DIENST ;;

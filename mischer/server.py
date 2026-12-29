@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Weboberflaeche des Inferno-Mischers. Startet und ueberwacht das Audio-Programm."""
 import argparse
+import copy
 import ipaddress
 import json
 import math
@@ -379,6 +380,62 @@ class Mixer:
             self.apply(*({"t": "cross", "i": 2 * a + i, "o": 2 * b + o, "on": a != b and i == o}
                          for a in used for b in used for i in (0, 1) for o in (0, 1)))
 
+    # --- API je Bus (siehe docs/API.md) --------------------------------------
+    def buses(self):
+        def level(kind, k):
+            top = max(self.meters[kind][2 * k:2 * k + 2]) if self.meters else 0
+            return round(20 * math.log10(top), 1) if top > 1e-5 else None
+        with self.cond:
+            s = self.state
+            hears = lambda a, b: any(s["cross"][2 * a + i][2 * b + o]["on"] for i in (0, 1) for o in (0, 1))
+            return {"laeuft": self.running, "busse": [{
+                "bus": k + 1, "name": name, "lautstaerke": s["in"][2 * k]["db"],
+                "mute": s["in"][2 * k]["mute"] and s["in"][2 * k + 1]["mute"],
+                "echofilter": s["fx"][k]["aec"], "rauschfilter": s["fx"][k]["nr"],
+                "eq": s["eq"]["in"][k]["on"], "eq_ausgang": s["eq"]["out"][k]["on"],
+                "hoert": [a + 1 for a in range(SLOTS) if s["clients"][a] is not None and hears(a, k)],
+                "pegel_kommt": level("in", k), "pegel_geht": level("out", k),
+            } for k, name in enumerate(s["clients"])]}
+
+    def bus_commands(self, slot, body):
+        if not isinstance(body, dict) or not body:
+            raise ValueError("Objekt mit mindestens einer Einstellung erwartet")
+        now = self.buses()["busse"][slot]
+        if now["name"] is None:
+            raise ValueError(f"Bus {slot + 1} ist frei")
+
+        def switch(key, value):
+            return not now[key] if value == "wechseln" else boolean(value)
+
+        commands = []
+        for key, value in body.items():
+            if key == "lautstaerke":
+                commands += [{"t": "in", "n": 2 * slot + i, "db": value} for i in (0, 1)]
+            elif key == "mute":
+                commands += [{"t": "in", "n": 2 * slot + i, "mute": switch(key, value)} for i in (0, 1)]
+            elif key in ("echofilter", "rauschfilter"):
+                commands.append({"t": "fx", "n": slot, "aec" if key == "echofilter" else "nr": switch(key, value)})
+            elif key in ("eq", "eq_ausgang"):
+                commands.append({"t": "eq", "ziel": "in" if key == "eq" else "out", "n": slot, "on": switch(key, value)})
+            elif key == "hoert":
+                used = {k + 1 for k, n in enumerate(self.state["clients"]) if n is not None and k != slot}
+                if not isinstance(value, list) or any(type(v) is not int or v not in used for v in value):
+                    raise ValueError("hoert: Liste anderer belegter Busse erwartet, z. B. [2, 3]")
+                commands += [{"t": "cross", "i": 2 * (b - 1) + i, "o": 2 * slot + i, "on": b in value} for b in used for i in (0, 1)]
+            else:
+                raise ValueError(f"Unbekannte Einstellung: {key[:40]}")
+        return commands
+
+    def set_buses(self, slot, body):
+        """Einen Bus einstellen, oder alle belegten (slot None). Bei einem Fehler aendert sich nichts."""
+        with self.client_lock, self.cond:
+            slots = [slot] if slot is not None else [k for k in range(SLOTS) if self.state["clients"][k] is not None]
+            commands = [c for k in slots for c in self.bus_commands(k, body)]
+            trial = copy.deepcopy(self.state)
+            for c in commands:
+                self.change(trial, c)
+            self.apply(*commands)
+
     def remove_client(self, slot):
         with self.client_lock:
             name, way = self.state["clients"][slot], self.state["wege"][slot]
@@ -619,6 +676,8 @@ def make_handler(mixer, network, hosts):
                     body = {"rev": mixer.rev, "running": mixer.running, **mixer.state}
                     data = json.dumps(body, ensure_ascii=False).encode()
                 self.reply(200, data)
+            elif self.path == "/api/v1/busse":
+                self.reply(200, mixer.buses())
             elif self.path == "/api/events":
                 self.events()
             elif self.path[:-1] in ("/api/rta/in/", "/api/rta/out/") and self.path[-1] in "0123":
@@ -683,7 +742,10 @@ def make_handler(mixer, network, hosts):
             if not self.allowed():
                 return
             # Eigener Header: fremde Webseiten koennen ihn nicht mitschicken.
-            if self.path != "/api/set" or self.headers.get("X-Mischer") != "1":
+            v1 = {"/api/v1/alle": None, **{f"/api/v1/bus/{k + 1}": k for k in range(SLOTS)}}
+            if self.path not in v1 and self.path != "/api/set":
+                return self.reply(404, {"fehler": "Gibt es nicht"})
+            if self.headers.get("X-Mischer") != "1":
                 return self.reply(403, {"fehler": "Kein Zugriff"})
             try:
                 size = int(self.headers.get("Content-Length", ""))
@@ -692,6 +754,9 @@ def make_handler(mixer, network, hosts):
                 command = json.loads(self.rfile.read(size))
                 if not isinstance(command, dict):
                     raise ValueError("Objekt erwartet")
+                if self.path in v1:
+                    mixer.set_buses(v1[self.path], command)
+                    return self.reply(200, mixer.buses())
                 if command.get("t") == "quelle":
                     source = command.get("quelle")
                     if source is not None and not isinstance(source, dict):

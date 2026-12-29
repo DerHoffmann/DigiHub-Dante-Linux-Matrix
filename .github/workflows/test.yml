@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Skripte und Weboberflaeche auf Schreibfehler pruefen
         run: |
-          for f in inferno-installieren.sh mischer/*.sh; do bash -n "$f"; done
+          for f in setup.sh inferno-installieren.sh mischer/*.sh; do bash -n "$f"; done
           python3 -c "import re; open('/tmp/ui.js','w').write(re.search(r'<script>(.*)</script>', open('mischer/index.html', encoding='utf-8').read(), re.S)[1])"
           node --check /tmp/ui.js
       - name: Server testen

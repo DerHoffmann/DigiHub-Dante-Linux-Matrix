@@ -1,9 +1,13 @@
 """Tests ohne Ton und ohne Netz:  python3 tests/test_server.py"""
+import ipaddress
 import json
 import random
 import sys
 import tempfile
+import threading
 import unittest
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -54,6 +58,45 @@ class Server(unittest.TestCase):
         for side, v in (("x", None), ("ein", {"geraet": "A", "kanaele": [1]}), ("aus", {"geraet": "A", "kanaele": [1, 1]}), ("aus", {"geraet": "A", "kanaele": []})):
             with self.assertRaises(ValueError, msg=(side, v)):
                 server.way_choice(side, v)
+
+    def test_api(self):
+        m = M.__new__(M)
+        m.state, m.meters, m.running, m.proc, m.rev = server.fresh_state(), None, True, None, 0
+        m.cond, m.client_lock, m.dirty = threading.Condition(), threading.RLock(), threading.Event()
+        for slot, others in ((0, []), (1, [0])):
+            m.apply(*M.setup_commands(slot, f"PC-{slot}", others), client=(slot, f"PC-{slot}"))
+        srv = server.ThreadingHTTPServer(("127.0.0.1", 0), server.make_handler(m, ipaddress.ip_network("127.0.0.0/8"), hosts := set()))
+        url = f"127.0.0.1:{srv.server_port}"
+        hosts.add(url)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+        def call(path, body=None, headers={"X-Mischer": "1"}):
+            req = urllib.request.Request(f"http://{url}{path}", body if body is None else json.dumps(body).encode(), headers)
+            try:
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    return r.status, json.load(r)
+            except urllib.error.HTTPError as e:
+                with e:
+                    return e.code, json.load(e)
+
+        try:
+            code, d = call("/api/v1/busse")
+            self.assertEqual((code, d["busse"][0]["hoert"], d["busse"][2]["name"]), (200, [2], None))
+            code, d = call("/api/v1/bus/1", {"mute": "wechseln", "lautstaerke": -6, "rauschfilter": True, "hoert": []})
+            b = d["busse"][0]
+            self.assertEqual((code, b["mute"], b["lautstaerke"], b["rauschfilter"], b["hoert"]), (200, True, -6, True, []))
+            self.assertFalse(call("/api/v1/bus/1", {"mute": "wechseln"})[1]["busse"][0]["mute"])
+            self.assertEqual([x["mute"] for x in call("/api/v1/alle", {"mute": True})[1]["busse"][:2]], [True, True])
+            before = json.dumps(m.state)
+            for path, body in (("/api/v1/bus/3", {"mute": True}), ("/api/v1/bus/1", {"mute": False, "lautstaerke": 99}), ("/api/v1/bus/1", {"x": 1}),
+                               ("/api/v1/bus/1", {"hoert": [1]}), ("/api/v1/bus/1", {"mute": 1}), ("/api/v1/bus/1", {}), ("/api/v1/bus/1", [])):
+                self.assertEqual(call(path, body)[0], 400, (path, body))
+            self.assertEqual(call("/api/v1/bus/5", {"mute": True})[0], 404)
+            self.assertEqual(call("/api/v1/bus/1", {"mute": False}, {})[0], 403)
+            self.assertEqual(json.dumps(m.state), before)
+        finally:
+            srv.shutdown()
+            srv.server_close()
 
     def test_n_minus_1(self):
         s = server.fresh_state()

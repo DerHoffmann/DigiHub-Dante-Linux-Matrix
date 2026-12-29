@@ -6,6 +6,7 @@ HIER="$PWD"; BAU="$HOME/mischer-bau"; W="$BAU/libs/usr/include"
 RNNOISE_STAND=70f1d256acd4b34a572f999a05c87bf00b67730d
 OPT="-O3 -march=x86-64-v3 -Wall -Wextra"
 mkdir -p "$BAU"
+grep -qw avx2 /proc/cpuinfo || { echo "FEHLER: Dieser Prozessor hat kein AVX2 (noetig: Intel ab 2013, AMD ab 2015)." >&2; exit 1; }
 
 if [ ! -d "$W/webrtc-audio-processing-1" ] || [ ! -d "$W/absl" ]; then
     (cd "$BAU" && apt-get download libwebrtc-audio-processing-dev libabsl-dev && for d in *.deb; do dpkg -x "$d" libs; done)

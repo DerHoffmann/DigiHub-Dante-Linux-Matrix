@@ -11,7 +11,7 @@ set -euo pipefail
 
 KANAELE=8
 LATENZ_NS=10000000        # 10 ms
-GERAETENAME="Inferno-VM"
+GERAETENAME="${GERAETENAME:-Inferno-VM}"   # Name im Dante-Netz, muss einmalig sein
 
 # Feste Staende, damit spaetere Aenderungen am Projekt nichts kaputt machen.
 INFERNO_URL="https://github.com/teodly/inferno.git"
@@ -64,6 +64,7 @@ case "${1:-}" in
     *) ANSCHLUSS="$1" ;;
 esac
 
+[[ "$GERAETENAME" =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,29}[A-Za-z0-9])?$ ]] || fehler "GERAETENAME darf nur Buchstaben, Ziffern und Bindestriche haben, hoechstens 31 Zeichen."
 [ "$(id -u)" -ne 0 ] || fehler "Bitte als normaler Benutzer starten, ohne sudo davor."
 command -v sudo >/dev/null || fehler "sudo fehlt. Als root ausfuehren: apt install sudo && usermod -aG sudo $USER   Danach neu anmelden."
 
@@ -85,7 +86,8 @@ echo "Anschluss: $ANSCHLUSS ($IP), Kanaele: $KANAELE x $KANAELE"
 
 schritt "1/6 Pakete installieren (fragt nach deinem Debian-Passwort)"
 sudo apt-get update
-sudo apt-get install -y build-essential pkg-config libasound2-dev alsa-utils git curl ca-certificates
+sudo apt-get install -y build-essential pkg-config libasound2-dev alsa-utils git curl ca-certificates \
+    python3 libwebrtc-audio-processing-1-3 dbus-user-session
 
 schritt "2/6 Rust installieren"
 export PATH="$HOME/.cargo/bin:$PATH"

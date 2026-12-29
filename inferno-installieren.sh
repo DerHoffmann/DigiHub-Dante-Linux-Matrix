@@ -39,7 +39,7 @@ hole_quellen() {  # URL STAND ORDNER
     elif ! git -C "$3" cat-file -e "$2^{commit}" 2>/dev/null; then
         git -C "$3" fetch origin
     fi
-    git -C "$3" checkout --quiet --detach "$2"
+    git -C "$3" checkout --quiet --force --detach "$2"
     git -C "$3" submodule update --init --recursive
 }
 
@@ -111,6 +111,10 @@ schritt "3/6 Quellcode holen"
 mkdir -p "$QUELLEN"
 hole_quellen "$INFERNO_URL" "$INFERNO_STAND" "$QUELLEN/inferno"
 hole_quellen "$STATIME_URL" "$STATIME_STAND" "$QUELLEN/statime"
+# Statime berechnet seine Kennung auch dann, wenn eine eingetragen ist, und stuerzt bei MACs mancher VMs ab.
+UHR_QUELLE="$QUELLEN/statime/statime-linux/src/main.rs"
+sed -i 's/config\.identity\.unwrap_or(ClockIdentity(/config.identity.unwrap_or_else(|| ClockIdentity(/' "$UHR_QUELLE"
+grep -q 'identity\.unwrap_or_else' "$UHR_QUELLE" || fehler "Die Korrektur der Dante-Uhr passt nicht mehr zum Quellcode."
 
 schritt "4/6 Bauen (dauert einige Minuten)"
 (cd "$QUELLEN/inferno" && cargo +stable build --release --locked -p alsa_pcm_inferno)

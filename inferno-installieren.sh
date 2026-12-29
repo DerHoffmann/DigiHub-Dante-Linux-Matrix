@@ -82,11 +82,11 @@ fi
 [ -e "/sys/class/net/$ANSCHLUSS" ] || fehler "Den Anschluss '$ANSCHLUSS' gibt es nicht. Anzeigen mit: ip -br addr"
 IP="$(ip -4 -o addr show dev "$ANSCHLUSS" scope global | awk '{sub(/\/.*/, "", $4); print $4; exit}')"
 [ -n "$IP" ] || fehler "Der Anschluss '$ANSCHLUSS' hat keine IPv4-Adresse."
+MAC="$(tr -d ':' < "/sys/class/net/$ANSCHLUSS/address")"
 if [ -z "$GERAETENAME" ] && [ -r "$ALSA_KONFIG" ]; then    # schon eingerichtet: Namen behalten
     GERAETENAME="$(sed -n 's/^ *NAME "\(.*\)"$/\1/p' "$ALSA_KONFIG")"
 fi
 if [ -z "$GERAETENAME" ]; then
-    MAC="$(tr -d ':' < "/sys/class/net/$ANSCHLUSS/address")"
     GERAETENAME="Inferno-${MAC^^}"
 fi
 echo "Name im Dante-Netz: $GERAETENAME"
@@ -124,6 +124,8 @@ sudo install -m 755 "$QUELLEN/statime/target/release/statime" "$STATIME_ZIEL"
 
 sudo tee "$KONFIG_ORDNER/statime.toml" >/dev/null <<TOML
 loglevel = "info"
+# Kennung der Uhr: MAC-Adresse. Ohne Angabe lehnt Statime die MAC mancher VMs ab.
+identity = "${MAC}0000"
 sdo-id = 0
 domain = 0
 priority1 = 251

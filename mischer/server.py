@@ -38,7 +38,8 @@ def fresh_state():
         "out": strip("Aus"),
         "cross": [[{"on": False, "db": 0.0} for _ in range(N)] for _ in range(N)],
         "clients": [None] * SLOTS,
-        "master": {"ein": None, "aus": None},   # je {"geraet", "kanaele"}
+        # None: Geraet mit festen Kanaelen 1/2. Sonst Rueckweg und Sendeweg, je {"geraet", "kanaele"} oder None
+        "wege": [None] * SLOTS,
         "fx": [{"aec": False, "nr": False} for _ in range(SLOTS)],
         "eq": {"in": [fresh_eq() for _ in range(SLOTS)], "out": [fresh_eq() for _ in range(SLOTS)]},
     }
@@ -64,17 +65,17 @@ def slot_index(v):
     return v
 
 
-def master_choice(side, v):
+def way_choice(side, v):
     """Kanaele: beim Eingang Namen, beim Lautsprecher Nummern; einer (Mono) oder zwei."""
     if side not in ("ein", "aus"):
-        raise ValueError("Master-Seite gibt es nicht")
+        raise ValueError("Richtung gibt es nicht")
     if v is None:
         return None
     kind = str if side == "ein" else int
     if (not isinstance(v, dict) or not isinstance(v.get("geraet"), str) or not 0 < len(v["geraet"]) < 64
             or not isinstance(v.get("kanaele"), list) or not 1 <= len(v["kanaele"]) <= 2
             or any(type(k) is not kind for k in v["kanaele"]) or len(set(v["kanaele"])) != len(v["kanaele"])):
-        raise ValueError("Master-Auswahl ungueltig")
+        raise ValueError("Kanal-Auswahl ungueltig")
     return {"geraet": v["geraet"], "kanaele": v["kanaele"]}
 
 
@@ -101,7 +102,7 @@ class Mixer:
         self.stopping = False
         self.dirty = threading.Event()
         self.dante = None
-        self.client_lock = threading.Lock()
+        self.client_lock = threading.RLock()
         self.dante_rev = 0
         self.blocked = set()    # Eingaenge ohne laufende Quelle
         self.stats = {}
@@ -131,8 +132,12 @@ class Mixer:
                 if name is not None and not (isinstance(name, str) and 0 < len(name) < 64):
                     raise ValueError("Client-Name")
                 state["clients"][k] = name
-            for side, choice in saved.get("master", {}).items():
-                state["master"][side] = master_choice(side, choice)
+            ways = saved.get("wege")
+            if ways is None:        # Stand vor den Calls: nur der Master war frei waehlbar
+                ways = [saved.get("master") if n == MASTER else None for n in state["clients"]]
+            for k, way in enumerate(ways[:SLOTS]):
+                if way is not None and state["clients"][k] is not None:
+                    state["wege"][k] = {side: way_choice(side, way[side]) for side in ("ein", "aus")}
             for k, fx in enumerate(saved.get("fx", [])):
                 self.change(state, {"t": "fx", "n": k, **fx})
             for side, eqs in saved.get("eq", {}).items():
@@ -225,16 +230,17 @@ class Mixer:
             me = info["name"].lower()
             sources = [(c["quelle"] or {}).get("geraet") for c in info["eingaenge"]] + [None] * N
             with self.cond:
-                clients, master = list(self.state["clients"]), dict(self.state["master"])
+                clients = list(self.state["clients"])
             if name in clients:
                 raise ValueError("Das Geraet ist schon Client")
             free = [k for k in range(SLOTS) if clients[k] is None]
             if not free:
                 raise ValueError("Alle 4 Plaetze sind belegt")
             for side, own in (("ein", device["tx"][:2]), ("aus", [1, 2])):
-                used = master[side]
-                if used and used["geraet"] == name and set(used["kanaele"]) & set(own):
-                    raise ValueError("Kanal 1 oder 2 dieses Geraets ist schon Master")
+                used = self.owners(side)
+                owner = next((used[name, ch] for ch in own if (name, ch) in used), None)
+                if owner:
+                    raise ValueError(f"Kanal 1 oder 2 dieses Geraets gehoert schon zu {owner}")
             # Am liebsten ein Paar, das schon zu diesem Geraet gehoert, sonst ein unbenutztes.
             slot = min(free, key=lambda k: (sources[2 * k] != name, sources[2 * k] is not None, k))
             taken = [c["name"] for c in device["rx"][:2] if c["quelle"] and c["quelle"]["geraet"].lower() != me]
@@ -263,93 +269,142 @@ class Mixer:
                              for a, b in ((slot, k), (k, slot))]
         return commands
 
-    def set_master(self, side, choice, replace):
-        """Master-Eingang ("ein") oder Master-Lautsprecher ("aus") festlegen; None loest ihn."""
-        choice = master_choice(side, choice)
-        with self.client_lock:
-            info = self.dante.info
-            with self.cond:
-                clients, master = list(self.state["clients"]), dict(self.state["master"])
-            slot = clients.index(MASTER) if MASTER in clients else None
-            receivers = info["ausgaenge"]
-            if choice:
-                device = next((g for g in info["geraete"] if g["name"] == choice["geraet"]), None)
-                if not device:
-                    raise ValueError("Das Geraet ist gerade nicht im Netz")
-                if side == "ein":
-                    if not set(choice["kanaele"]) <= set(device["tx"]):
-                        raise ValueError("Diesen Kanal hat das Geraet nicht")
-                    if device["name"] in clients and set(choice["kanaele"]) & set(device["tx"][:2]):
-                        raise ValueError(f"Dieser Kanal gehoert schon zum Client {device['name']}. Nimm einen anderen oder entferne den Client")
-                else:
-                    if not all(1 <= k <= len(device["rx"]) for k in choice["kanaele"]):
-                        raise ValueError("Diesen Kanal hat das Geraet nicht")
-                    if device["name"] in clients and set(choice["kanaele"]) & {1, 2}:
-                        raise ValueError(f"Dieser Kanal gehoert schon zum Client {device['name']}. Nimm einen anderen oder entferne den Client")
-                    ours = {(z["geraet"], z["nr"]) for o in (1, 2) for z in receivers.get(2 * slot + o, [])} if slot is not None else set()
-                    if not replace and any(device["rx"][k - 1]["quelle"] and (device["name"], k) not in ours for k in choice["kanaele"]):
-                        raise ValueError("BELEGT")
-            elif slot is None:
-                return
-            if slot is None:
-                free = [k for k in range(SLOTS) if clients[k] is None]
-                if not free:
-                    raise ValueError("Alle 4 Plaetze sind belegt. Entferne zuerst einen Client")
-                sources = [c["quelle"] for c in info["eingaenge"]] + [None] * N
-                # Moeglichst ein unbenutztes Paar, von hinten, damit die Clients vorne bleiben.
-                slot = min(free, key=lambda k: (any(sources[2 * k:2 * k + 2]) or any(receivers.get(2 * k + o) for o in (1, 2)), -k))
-                others = [k for k in range(SLOTS) if clients[k] is not None]
-                self.apply(*self.setup_commands(slot, MASTER, others), client=(slot, MASTER))
-                if side == "aus":
-                    for s in (0, 1):
-                        if sources[2 * slot + s]:
-                            self.dante.subscribe(2 * slot + s, None)
-            old = master[side]
-            self.apply(master={**master, side: choice})
-            if side == "ein":
-                for s in (0, 1):
-                    self.dante.subscribe(2 * slot + s, choice and {"geraet": choice["geraet"], "kanal": choice["kanaele"][s % len(choice["kanaele"])]})
+    def owners(self, side, skip=None):
+        """(Geraet, Kanal) -> Name des Platzes, der ihn schon benutzt."""
+        tx = {g["name"]: g["tx"][:2] for g in self.dante.info["geraete"]}
+        used = {}
+        for k, name in enumerate(self.state["clients"]):
+            if name is None or k == skip:
+                continue
+            way = self.state["wege"][k]
+            if way:
+                device, channels = (way[side]["geraet"], way[side]["kanaele"]) if way[side] else (None, [])
             else:
-                new = {(choice["geraet"], k) for k in choice["kanaele"]} if choice else set()
-                for o in (1, 2):
-                    for z in receivers.get(2 * slot + o, []):
-                        if old and z["geraet"] == old["geraet"] and z["nr"] in old["kanaele"] and (z["geraet"], z["nr"]) not in new:
-                            self.dante.subscribe_remote(z["geraet"], z["nr"], None)
-                for s, number in enumerate(choice["kanaele"] if choice else []):
-                    self.dante.subscribe_remote(choice["geraet"], number, f"{2 * slot + s + 1:02d}")
-        if not choice and not master["aus" if side == "ein" else "ein"]:
-            self.remove_client(slot)
+                device, channels = name, tx.get(name, []) if side == "ein" else [1, 2]
+            used.update({(device, ch): name for ch in channels})
+        return used
+
+    def add_bus(self, name=None):
+        """Platz mit frei waehlbarem Rueckweg ("ein") und Sendeweg ("aus") anlegen."""
+        with self.client_lock:
+            clients, info = list(self.state["clients"]), self.dante.info
+            free = [k for k in range(SLOTS) if clients[k] is None]
+            if not free:
+                raise ValueError("Alle 4 Plaetze sind belegt. Entferne zuerst einen")
+            master = name == MASTER
+            name = name or next(n for n in (f"Call {i}" for i in range(1, SLOTS + 2)) if n not in clients)
+            sources = [c["quelle"] for c in info["eingaenge"]] + [None] * N
+            # Moeglichst ein unbenutztes Paar; der Master von hinten, damit die Calls vorne bleiben.
+            slot = min(free, key=lambda k: (any(sources[2 * k:2 * k + 2]) or any(info["ausgaenge"].get(2 * k + o) for o in (1, 2)),
+                                            -k if master else k))
+            others = [k for k in range(SLOTS) if clients[k] is not None]
+            self.apply(*self.setup_commands(slot, name, others), client=(slot, name), way={"ein": None, "aus": None})
+            for s in (0, 1):
+                if sources[2 * slot + s]:
+                    self.dante.subscribe(2 * slot + s, None)
+            return slot
+
+    def set_way(self, slot, side, choice, replace):
+        """Rueckweg oder Sendeweg eines Busses festlegen; None loest ihn."""
+        choice = way_choice(side, choice)
+        with self.client_lock:
+            info, way = self.dante.info, self.state["wege"][slot]
+            if self.state["clients"][slot] is None or not way:
+                raise ValueError("Bei diesem Platz sind die Kanaele fest")
+            receivers = {(z["geraet"], z["nr"]) for o in (1, 2) for z in info["ausgaenge"].get(2 * slot + o, [])}
+            if choice:
+                self.check_way(slot, side, choice, receivers, replace)
+            old = way[side]
+            self.apply(client=(slot, self.state["clients"][slot]), way={**way, side: choice})
+            if side == "ein":
+                if choice or any(c["quelle"] for c in info["eingaenge"][2 * slot:2 * slot + 2]):
+                    for s in (0, 1):
+                        self.dante.subscribe(2 * slot + s, choice and {"geraet": choice["geraet"], "kanal": choice["kanaele"][s % len(choice["kanaele"])]})
+                return
+            new = {(choice["geraet"], k) for k in choice["kanaele"]} if choice else set()
+            for device, number in receivers - new:
+                if old and device == old["geraet"] and number in old["kanaele"]:
+                    self.dante.subscribe_remote(device, number, None)
+            for s, number in enumerate(choice["kanaele"] if choice else []):
+                self.dante.subscribe_remote(choice["geraet"], number, f"{2 * slot + s + 1:02d}")
+
+    def check_way(self, slot, side, choice, receivers, replace):
+        device = next((g for g in self.dante.info["geraete"] if g["name"] == choice["geraet"]), None)
+        if not device:
+            raise ValueError("Das Geraet ist gerade nicht im Netz")
+        channels = choice["kanaele"]
+        if not set(channels) <= set(device["tx"] if side == "ein" else range(1, len(device["rx"]) + 1)):
+            raise ValueError("Diesen Kanal hat das Geraet nicht")
+        used = self.owners(side, skip=slot)
+        owner = next((used[device["name"], k] for k in channels if (device["name"], k) in used), None)
+        if owner:
+            raise ValueError(f"Dieser Kanal gehoert schon zu {owner}. Nimm einen anderen")
+        if side == "aus" and not replace and any(
+                device["rx"][k - 1]["quelle"] and (device["name"], k) not in receivers for k in channels):
+            raise ValueError("BELEGT")
+
+    def set_master(self, side, choice, replace):
+        choice = way_choice(side, choice)
+        with self.client_lock:
+            clients = self.state["clients"]
+            if MASTER in clients:
+                slot, new = clients.index(MASTER), False
+            elif choice:
+                self.check_way(None, side, choice, set(), replace)     # erst pruefen, dann Platz belegen
+                slot, new = self.add_bus(MASTER), True
+            else:
+                return
+            self.set_way(slot, side, choice, replace or new)
+            if not any(self.state["wege"][slot].values()):
+                self.remove_client(slot)
+
+    def rename_bus(self, slot, name):
+        name = " ".join(name.split()) if isinstance(name, str) else ""
+        if not 0 < len(name) <= 21 or not name.isprintable():
+            raise ValueError("Der Name darf 1 bis 21 Zeichen haben")
+        with self.client_lock:
+            old = self.state["clients"][slot]
+            if old is None or not self.state["wege"][slot] or old == MASTER:
+                raise ValueError("Dieser Platz laesst sich nicht umbenennen")
+            taken = {n.lower() for k, n in enumerate(self.state["clients"]) if n and k != slot}
+            if name.lower() in taken | {MASTER.lower()} | {g["name"].lower() for g in self.dante.info["geraete"]}:
+                raise ValueError("Diesen Namen gibt es schon")
+            self.apply(*({"t": kind, "n": 2 * slot + s, "name": f"{name} {'LR'[s]}"} for kind in ("in", "out") for s in (0, 1)),
+                       client=(slot, name), way=self.state["wege"][slot])
+
+    def restore_n1(self):
+        """Jeder belegte Platz hoert alle anderen, aber nie sich selbst."""
+        with self.client_lock:
+            used = [k for k in range(SLOTS) if self.state["clients"][k] is not None]
+            self.apply(*({"t": "cross", "i": 2 * a + i, "o": 2 * b + o, "on": a != b and i == o}
+                         for a in used for b in used for i in (0, 1) for o in (0, 1)))
 
     def remove_client(self, slot):
         with self.client_lock:
-            with self.cond:
-                name, master = self.state["clients"][slot], self.state["master"]
+            name, way = self.state["clients"][slot], self.state["wege"][slot]
             if name is None:
                 raise ValueError("Platz ist schon frei")
-            is_master = name == MASTER
-            if is_master:
-                name = (master["aus"] or {}).get("geraet")
-            pair = (2 * slot + 1, 2 * slot + 2)
-            targets = [z["nr"] for o in pair for z in self.dante.info["ausgaenge"].get(o, []) if z["geraet"] == name]
+            own = way["aus"] if way else {"geraet": name}
+            targets = [(z["geraet"], z["nr"]) for o in (1, 2) for z in self.dante.info["ausgaenge"].get(2 * slot + o, [])
+                       if own and z["geraet"] == own["geraet"] and z["nr"] in own.get("kanaele", [z["nr"]])]
             commands = [{"t": "alles-aus-paar", "n": slot}, {"t": "fx", "n": slot, "aec": False, "nr": False},
                         {"t": "eq-null", "ziel": "in", "n": slot}, {"t": "eq-null", "ziel": "out", "n": slot}]
             for side in (0, 1):
                 commands += [{"t": kind, "n": 2 * slot + side, "name": f"{label} {2 * slot + side + 1}"}
                              for kind, label in (("in", "Ein"), ("out", "Aus"))]
-            self.apply(*commands, client=(slot, None), master={"ein": None, "aus": None} if is_master else None)
+            self.apply(*commands, client=(slot, None))
             for side in (0, 1):
                 self.dante.subscribe(2 * slot + side, None)
-            for number in targets:
-                self.dante.subscribe_remote(name, number, None)
+            for device, number in targets:
+                self.dante.subscribe_remote(device, number, None)
 
-    def apply(self, *commands, client=None, master=None):
+    def apply(self, *commands, client=None, way=None):
         with self.cond:
             for command in commands:
                 self.change(self.state, command)
             if client:
                 self.state["clients"][client[0]] = client[1]
-            if master:
-                self.state["master"] = master
+                self.state["wege"][client[0]] = way
             self.rev += 1
             self.send_gains()
             self.cond.notify_all()
@@ -644,6 +699,14 @@ def make_handler(mixer, network, hosts):
                     mixer.dante.subscribe(index(command.get("n")), source)
                 elif command.get("t") == "client-dazu":
                     mixer.add_client(command.get("geraet"), command.get("ersetzen") is True)
+                elif command.get("t") == "call-dazu":
+                    mixer.add_bus()
+                elif command.get("t") == "call-name":
+                    mixer.rename_bus(slot_index(command.get("n")), command.get("name"))
+                elif command.get("t") == "weg":
+                    mixer.set_way(slot_index(command.get("n")), command.get("seite"), command.get("wahl"), command.get("ersetzen") is True)
+                elif command.get("t") == "n-1":
+                    mixer.restore_n1()
                 elif command.get("t") == "master":
                     mixer.set_master(command.get("seite"), command.get("wahl"), command.get("ersetzen") is True)
                 elif command.get("t") == "client-weg":

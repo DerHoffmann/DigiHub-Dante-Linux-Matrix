@@ -27,7 +27,7 @@ class Server(unittest.TestCase):
             s = server.fresh_state()
             s["clients"][0] = "PC-1"
             s["clients"][3] = server.MASTER
-            s["master"] = {"ein": {"geraet": "PC-2", "kanaele": ["01"]}, "aus": {"geraet": "PC-3", "kanaele": [1, 2]}}
+            s["wege"][3] = {"ein": {"geraet": "PC-2", "kanaele": ["01"]}, "aus": {"geraet": "PC-3", "kanaele": [1, 2]}}
             for k in range(server.SLOTS):
                 M.change(s, {"t": "fx", "n": k, "aec": r.random() < .5, "nr": r.random() < .5})
                 for z in ("in", "out"):
@@ -36,6 +36,13 @@ class Server(unittest.TestCase):
                         M.change(s, {"t": "eq-band", "ziel": z, "n": k, "band": b, "typ": r.choice(server.BAND_TYPES),
                                      "f": r.uniform(20, 20000), "db": r.uniform(-18, 18), "q": r.uniform(.1, 18)})
             self.assertEqual(self.load(s), s)
+
+    def test_alter_master_wird_uebernommen(self):
+        s = server.fresh_state()
+        s["clients"][2] = server.MASTER
+        way = {"ein": {"geraet": "PC-2", "kanaele": ["01"]}, "aus": None}
+        old = {k: v for k, v in s.items() if k != "wege"} | {"master": way}
+        self.assertEqual(self.load(old)["wege"], [None, None, way, None])
 
     def test_ungueltige_werte(self):
         for c in ({"t": "eq-band", "ziel": "in", "n": 0, "band": 16, "db": 1}, {"t": "eq-band", "ziel": "in", "n": 0, "band": 0, "db": 99},
@@ -46,7 +53,7 @@ class Server(unittest.TestCase):
             self.assertEqual(s, server.fresh_state())
         for side, v in (("x", None), ("ein", {"geraet": "A", "kanaele": [1]}), ("aus", {"geraet": "A", "kanaele": [1, 1]}), ("aus", {"geraet": "A", "kanaele": []})):
             with self.assertRaises(ValueError, msg=(side, v)):
-                server.master_choice(side, v)
+                server.way_choice(side, v)
 
     def test_n_minus_1(self):
         s = server.fresh_state()

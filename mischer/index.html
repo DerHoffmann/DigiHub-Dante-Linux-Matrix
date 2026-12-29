@@ -8,12 +8,12 @@
 :root{color-scheme:dark;--bg:#15181b;--fl:#1e2327;--li:#343b41;--tx:#e8ebed;--ru:#a3adb5;--an:#e9a23b;--ok:#53b985;--ro:#e5635a}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 "Segoe UI",system-ui,sans-serif}
-header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--li)}
+nav{flex-wrap:wrap}header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--li)}
 h1{font-size:18px;margin:0;font-weight:600}
 #status{color:var(--ru);flex:1;min-width:180px}
 #status.ok::before,#status.aus::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--ok)}
 #status.aus{color:var(--ro)}#status.aus::before{background:var(--ro)}
-main{padding:16px 20px;display:grid;gap:16px}
+main{padding:16px 20px;display:grid;gap:16px}main,.seite{grid-template-columns:minmax(0,1fr)}
 .rolle{overflow-x:auto}
 table{border-collapse:separate;border-spacing:3px}
 th{font-weight:400;text-align:left;padding:0}
@@ -46,6 +46,19 @@ h2{font-size:15px;font-weight:600;margin:0 0 8px}
 dl{display:grid;grid-template-columns:auto auto;gap:4px 20px;margin:0}dt{color:var(--ru)}dd{margin:0;font-variant-numeric:tabular-nums}
 nav{display:flex;gap:4px}nav button[aria-current=true]{background:var(--an);border-color:var(--an);color:#1c1405;font-weight:600}
 [hidden]{display:none!important}
+#pult{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:14px}
+.zug{background:var(--fl);border-radius:8px;padding:14px;display:grid;gap:12px;grid-template-rows:auto 1fr;min-width:0;border-top:3px solid var(--li)}
+.zug.ok{border-top-color:var(--ok)}.zug.schlecht{border-top-color:var(--ro)}
+.zug h2{font-size:17px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.zug small{color:var(--ru);font-size:13px}
+.zug .inhalt{display:grid;gap:12px;align-content:start}.zug .stumm{min-height:44px;font-size:15px}
+.regie{display:grid;grid-template-columns:1fr 44px 1fr;gap:6px;justify-items:center;text-align:center;font-size:13px;color:var(--ru)}
+.saeulen{display:flex;gap:4px;height:200px}.saeulen div{width:13px;height:100%;background:#0c0e10;border-radius:4px;overflow:hidden}
+.saeulen i{display:block;height:100%;background:var(--ok);transform-origin:bottom;transform:scaleY(0)}
+.regie input[type=range]{writing-mode:vertical-lr;direction:rtl;width:30px;height:200px}
+.leerplatz{align-content:center!important;justify-items:center;text-align:center;color:var(--ru);min-height:180px}
+#hinweise{margin:0;padding:0;list-style:none;display:grid;gap:6px;color:var(--ro)}#kurz{color:var(--ru);margin:0}
+#busse{display:grid;gap:14px}.wege{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px}
+.weg{display:grid;gap:6px;min-width:0}.weg select{width:100%;min-width:0}.fest{min-height:36px;display:flex;align-items:center}.bus input.feld{width:190px}.bus [hidden]{display:none}
 #karten{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
 .karte{background:var(--fl);border-radius:8px;padding:16px;display:grid;gap:12px;align-content:start;min-width:0}
 .karte h2{font-size:17px;margin:0;overflow-wrap:anywhere}.kopf{display:flex;justify-content:space-between;gap:10px;align-items:start}
@@ -77,9 +90,14 @@ input.feld{width:96px}.leiste label{display:flex;align-items:center;gap:8px;colo
 </style>
 </head>
 <body>
-<header><h1>Inferno Mischer</h1><span id="status" role="status">Verbinde …</span><nav><button data-seite="clients">Clients</button><button data-seite="eq-seite">EQ</button><button data-seite="matrix-seite">Matrix</button><button data-seite="info-seite">Statistik</button></nav><button id="alleaus">Alle Verbindungen aus</button></header>
+<header><h1>Inferno Mischer</h1><span id="status" role="status">Verbinde …</span><nav><button data-seite="main-seite">Main</button><button data-seite="clients">Clients</button><button data-seite="calls-seite">Calls</button><button data-seite="eq-seite">EQ</button><button data-seite="matrix-seite">Matrix</button><button data-seite="info-seite">Statistik</button></nav><button id="alleaus">Alle Verbindungen aus</button></header>
 <main>
 <p id="fehler" role="alert" hidden></p>
+<div id="main-seite" class="seite" style="display:grid;gap:16px">
+<div class="leiste"><button id="allestumm">Alle stumm</button><button id="mainn1" hidden>N-1 für alle herstellen</button><p id="kurz"></p></div>
+<ul id="hinweise" aria-live="polite"></ul>
+<div id="pult"></div>
+</div>
 <div id="clients" class="seite" style="display:grid;gap:20px">
 <section><h2>Master</h2><div class="leiste">
 <label>Master-Eingang <select id="m-ein" class="feld"></select></label>
@@ -88,6 +106,13 @@ input.feld{width:96px}.leiste label{display:flex;align-items:center;gap:8px;colo
 <div id="karten"></div>
 <section><h2>Geräte im Netz</h2><div id="suche" class="suche"></div></section>
 <p class="hinweis">„Als Client nehmen“ verbindet die ersten beiden Kanäle des Geräts in beide Richtungen mit dem Mischer. Jeder Client hört dann alle anderen, aber nicht sich selbst. Möglich sind bis zu 4 Clients, oder 3 Clients und der Master.</p>
+</div>
+<div id="calls-seite" class="seite" style="display:grid;gap:14px">
+<div class="leiste"><button id="calldazu">Call hinzufügen</button><button id="n1">N-1 für alle herstellen</button></div>
+<p class="hinweis">Jeder Call hat einen Rückkanal (sein Ton kommt herein) und einen Sendekanal (der Mix geht hinaus). Er hört alle anderen, aber nie sich selbst. Nimm für jeden Call eigene Kanäle.</p>
+<p id="selbst" class="lage schlecht" hidden>Mindestens ein Bus hört sich selbst. „N-1 für alle herstellen“ behebt das.</p>
+<p id="keincall" class="lage">Noch kein Call. Klick auf „Call hinzufügen“.</p>
+<div id="busse"></div>
 </div>
 <div id="eq-seite" class="seite" style="display:grid;gap:14px">
 <div class="leiste">
@@ -237,24 +262,107 @@ function zeige(){
     pr.knopf.textContent=c.on?"Verbindung ausschalten":"Verbindung einschalten"}
 }
 const MASTER="★ Master",M={sig:null};
-function master(){
-  const ein=["Nicht gesetzt",null],zeig=(v,liste)=>v&&!liste.some(o=>JSON.stringify(o[1])==JSON.stringify(v));
-  const wahl={ein:[],aus:[]};
+const masterPlatz=()=>S.clients.indexOf(MASTER);
+function auswahl(){ // alle Kanaele im Netz: ein = was Geraete senden, aus = was sie empfangen
+  const w={ein:[],aus:[]};
   for(const g of D.geraete){
-    for(let n=0;n<g.tx.length;n+=2)if(g.tx[n+1])wahl.ein.push([`${g.name}: ${g.tx[n]} + ${g.tx[n+1]} (Stereo)`,{geraet:g.name,kanaele:[g.tx[n],g.tx[n+1]]}]);
-    for(const t of g.tx)wahl.ein.push([`${g.name}: ${t} (Mono)`,{geraet:g.name,kanaele:[t]}]);
-    for(let n=0;n<g.rx.length;n+=2)wahl.aus.push(g.rx[n+1]?[`${g.name}: ${g.rx[n].name} + ${g.rx[n+1].name}`,{geraet:g.name,kanaele:[n+1,n+2]}]:[`${g.name}: ${g.rx[n].name}`,{geraet:g.name,kanaele:[n+1]}]);
+    for(let n=0;n<g.tx.length;n+=2)if(g.tx[n+1])w.ein.push([`${g.name}: ${g.tx[n]} + ${g.tx[n+1]} (Stereo)`,{geraet:g.name,kanaele:[g.tx[n],g.tx[n+1]]}]);
+    for(const t of g.tx)w.ein.push([`${g.name}: ${t} (Mono)`,{geraet:g.name,kanaele:[t]}]);
+    for(let n=0;n<g.rx.length;n+=2)w.aus.push(g.rx[n+1]?[`${g.name}: ${g.rx[n].name} + ${g.rx[n+1].name}`,{geraet:g.name,kanaele:[n+1,n+2]}]:[`${g.name}: ${g.rx[n].name}`,{geraet:g.name,kanaele:[n+1]}]);
   }
-  const sig=JSON.stringify([wahl,S.master,arbeitet]);if(M.sig==sig)return;
-  if(M.offen)return;M.sig=sig;
-  for(const t of["ein","aus"]){
-    const v=S.master[t],liste=[ein,...wahl[t]];
-    if(zeig(v,liste))liste.push([`${v.geraet}: ${v.kanaele.join(" + ")} (nicht im Netz)`,v]);
-    const s=$("m-"+t);s.replaceChildren(...liste.map(([text,w])=>el("option",{value:JSON.stringify(w),textContent:text})));
-    s.value=JSON.stringify(v);s.disabled=!!arbeitet;
-    s.onfocus=()=>{M.offen=true};s.onblur=()=>{M.offen=false;clients()};
-    s.onchange=()=>{const w=JSON.parse(s.value);M.offen=false;s.blur();befehl({t:"master",seite:t,wahl:w},"Verbinde …")};
-  }
+  return w;
+}
+function fuelle(s,liste,v,senden){
+  liste=[["Nicht gesetzt",null],...liste];
+  if(v&&!liste.some(o=>JSON.stringify(o[1])==JSON.stringify(v)))liste.push([`${v.geraet}: ${v.kanaele.join(" + ")}${D.geraete.some(g=>g.name==v.geraet)?"":" (nicht im Netz)"}`,v]);
+  s.replaceChildren(...liste.map(([text,w])=>el("option",{value:JSON.stringify(w),textContent:text})));
+  s.value=JSON.stringify(v);s.disabled=!!arbeitet;
+  s.onfocus=()=>{M.offen=true};s.onblur=()=>{M.offen=false;clients()};
+  s.onchange=()=>{const w=JSON.parse(s.value);M.offen=false;s.blur();senden(w)};
+}
+// --- Main: ein Kanalzug je Bus ---
+const Z=[];let ST=null;
+const stummBus=k=>S.in[2*k].mute&&S.in[2*k+1].mute;
+function kanalzug(k){
+  const z={},saeulen=()=>[0,1].map(()=>el("i"));
+  z.name=el("h2");z.bus=el("small",{textContent:`Bus ${k+1}`});
+  z.ein=saeulen();z.aus=saeulen();z.eindb=el("span",{className:"db"});z.ausdb=el("span",{className:"db"});z.wert=el("span",{className:"db"});
+  z.fader=regler(`Lautstärke Bus ${k+1}`,0,v=>{z.wert.textContent=db(v);paar("in",k,{db:v})});
+  const turm=(titel,i,d)=>el("div",{},titel,el("div",{className:"saeulen",style:"justify-content:center;margin:4px 0"},...i.map(x=>el("div",{},x))),d);
+  z.mute=el("button",{className:"stumm",textContent:"Mute"});z.mute.onclick=()=>paar("in",k,{mute:!stummBus(k)});
+  const f=(key,text)=>{const b=z[key]=el("button",{textContent:text});b.onclick=()=>setze({t:"fx",n:k,[key]:!S.fx[k][key]});return b};
+  z.eq=el("button",{textContent:"EQ"});z.eq.onclick=()=>{E.n=k;E.ziel="in";seite("eq-seite");eq()};
+  z.hoert=el("p",{className:"lage"});z.lage=el("p",{className:"lage"});
+  z.voll=el("div",{className:"inhalt"},el("div",{className:"regie"},turm("Kommt",z.ein,z.eindb),el("div",{},"Vol",el("div",{style:"margin:4px 0;height:200px"},z.fader),z.wert),turm("Geht",z.aus,z.ausdb)),
+    z.mute,el("div",{className:"filter"},f("aec","Echo"),f("nr","Rauschen"),z.eq),z.hoert,z.lage);
+  z.neu=el("button",{textContent:"Call hinzufügen"});z.neu.onclick=()=>{befehl({t:"call-dazu"},"Lege an …").then(()=>seite("calls-seite"))};
+  z.leer=el("div",{className:"inhalt leerplatz"},"Frei",z.neu);
+  z.box=el("article",{className:"zug"},el("div",{},z.bus,z.name),z.voll,z.leer);
+  z.aec.title="Echofilter";z.nr.title="Rauschfilter, nur für Sprache";
+  $("pult").append(z.box);return z;
+}
+function haupt(){
+  const probleme=[];let selbst=false;
+  S.clients.forEach((name,k)=>{
+    const z=Z[k]||=kanalzug(k);z.voll.hidden=!name;z.leer.hidden=!!name;z.name.textContent=name||"–";z.name.title=name||"";z.neu.disabled=!!arbeitet;
+    if(!name){z.box.className="zug";return}
+    const m=stummBus(k),ok=C[k].lage.classList.contains("ok"),eigen=[0,1].some(a=>[0,1].some(b=>S.cross[2*k+a][2*k+b].on));
+    if(zieht!=z.fader){z.fader.value=S.in[2*k].db;z.wert.textContent=db(S.in[2*k].db)}
+    z.mute.textContent=m?"Stumm":"Mute";z.mute.setAttribute("aria-pressed",m);z.mute.setAttribute("aria-label",name+" stumm");
+    z.aec.setAttribute("aria-pressed",S.fx[k].aec);z.nr.setAttribute("aria-pressed",S.fx[k].nr);z.eq.setAttribute("aria-pressed",S.eq.in[k].on||S.eq.out[k].on);
+    z.hoert.textContent="Hört: "+(S.clients.filter((n,j)=>n&&j!=k&&hoert(j,k)).join(", ")||"niemanden");
+    z.lage.textContent=ok?"Verbunden":"Nicht ganz verbunden";z.lage.className="lage "+(ok?"ok":"schlecht");z.box.className="zug "+(ok&&!eigen?"ok":"schlecht");
+    if(!ok&&!arbeitet)probleme.push(`${name}: ${C[k].lage.textContent}`);
+    if(eigen){selbst=true;probleme.push(`${name} hört sich selbst.`)}
+  });
+  const sig=probleme.join("|");if(haupt.sig!=sig){haupt.sig=sig;$("hinweise").replaceChildren(...probleme.map(x=>el("li",{textContent:x})))}
+  $("mainn1").hidden=!selbst;
+  const da=S.clients.map((n,k)=>n?k:-1).filter(k=>k>=0),alle=da.length>0&&da.every(stummBus);
+  $("allestumm").textContent=alle?"Stumm für alle aufheben":"Alle stumm";$("allestumm").setAttribute("aria-pressed",alle);$("allestumm").disabled=!da.length;
+  $("allestumm").onclick=()=>da.forEach(k=>paar("in",k,{mute:!alle}));
+  $("kurz").textContent=`${da.length} von ${S.clients.length} Bussen belegt · ${D.geraete.length} ${D.geraete.length==1?"Gerät":"Geräte"} im Netz`+(ST?` · ${ST.aussetzer} Aussetzer · CPU ${Math.round(ST.cpu)} %`:"");
+}
+const B_=[]; // Zeilen der Calls-Ansicht
+function busZeile(k){
+  const z={},weg=(t,titel,hilfe)=>{
+    const s=z[t]=el("select",{className:"feld","aria-label":`Bus ${k+1}: ${titel}`}),f=z[t+"fest"]=el("span",{className:"fest"}),i=el("i"),d=el("span",{className:"db"});
+    z["p"+t]={i,d};
+    return el("div",{className:"weg"},el("div",{className:"kopf"},el("strong",{textContent:titel}),d),el("span",{className:"lage",textContent:hilfe}),s,f,el("div",{className:"pegel gross"},i));
+  };
+  z.name=el("input",{className:"feld",maxLength:21,"aria-label":`Name von Bus ${k+1}`});z.name.onchange=()=>befehl({t:"call-name",n:k,name:z.name.value},"Speichere …");
+  z.weg=el("button",{textContent:"Entfernen"});z.weg.onclick=()=>befehl({t:"client-weg",n:k},"Trenne …");
+  z.hoert=el("p",{className:"lage"});z.lage=el("p",{className:"lage"});
+  z.box=el("article",{className:"karte bus"},el("div",{className:"kopf"},el("div",{className:"leiste"},el("h2",{textContent:`Bus ${k+1}`}),z.name),z.weg),
+    el("div",{className:"wege"},weg("ein","Rückkanal","Ton, der vom Call kommt"),weg("aus","Sendekanal","Mix ohne eigene Stimme, geht zum Call")),z.hoert,z.lage);
+  $("busse").append(z.box);return z;
+}
+function lageVon(k){ // Zustand eines Platzes mit frei gewaehlten Kanaelen
+  const f=[],{ein:a,aus:b}=S.wege[k],m=k==masterPlatz(),A=m?"Eingang":"Rückkanal",Z=m?"Lautsprecher":"Sendekanal";
+  if(a)for(const s of[0,1]){const q=D.eingaenge[2*k+s],t=a.kanaele[s%a.kanaele.length];if(!(q?.laeuft&&q.quelle?.geraet==a.geraet&&q.quelle.kanal==t))f.push(`${t} @ ${a.geraet} → RX ${2*k+s+1} @ ${D.name}`)}
+  if(b)b.kanaele.forEach((n,s)=>{if(!ziele(2*k+s).some(z=>z.geraet==b.geraet&&z.nr==n&&z.laeuft))f.push(`TX ${2*k+s+1} @ ${D.name} → RX ${n} @ ${b.geraet}`)});
+  if(arbeitet)return[false,arbeitet];
+  if(f.length)return[false,"Noch nicht verbunden. Bleibt das so, im Dante Controller verbinden: "+f.join("; ")];
+  if(!a||!b)return[false,(a||b?`${a?A:Z} ist verbunden. `:"")+[!a&&A,!b&&Z].filter(Boolean).join(" und ")+(!a&&!b?" fehlen noch.":" fehlt noch.")];
+  return[true,`Verbunden: ${A} und ${Z}.`];
+}
+function calls(){
+  const sig=JSON.stringify([D.geraete,S.wege,S.clients,arbeitet]),neu=M.sig!=sig&&!M.offen,liste=neu&&auswahl();if(neu)M.sig=sig;
+  if(neu){const w=S.wege[masterPlatz()]||{ein:null,aus:null};for(const t of["ein","aus"])fuelle($("m-"+t),liste[t],w[t],wahl=>befehl({t:"master",seite:t,wahl},"Verbinde …"))}
+  let selbst=false;
+  S.clients.forEach((name,k)=>{
+    const z=B_[k]||=busZeile(k),w=S.wege[k];z.box.hidden=!name;if(!name)return;
+    if(document.activeElement!=z.name)z.name.value=name;z.name.disabled=!w||name==MASTER||!!arbeitet;z.weg.disabled=!!arbeitet;
+    const g=D.geraete.find(g=>g.name==name);
+    for(const t of["ein","aus"]){
+      z[t].hidden=!w;z[t+"fest"].hidden=!!w;
+      if(w){if(neu)fuelle(z[t],liste[t],w[t],wahl=>befehl({t:"weg",n:k,seite:t,wahl},"Verbinde …"))}
+      else z[t+"fest"].textContent=g?`${name}: ${(t=="ein"?g.tx:g.rx.map(r=>r.name)).slice(0,2).join(" + ")}`:`${name} (nicht im Netz)`;
+    }
+    const eigen=[0,1].some(a=>[0,1].some(b=>S.cross[2*k+a][2*k+b].on)),hoere=S.clients.filter((n,j)=>n&&j!=k&&hoert(j,k));selbst||=eigen;
+    z.hoert.textContent=`Hört: ${hoere.join(", ")||"noch niemanden"}. `+(eigen?"Achtung: hört auch sich selbst!":"Sich selbst nicht.");z.hoert.className="lage"+(eigen?" schlecht":"");
+    const[ok,text]=w?lageVon(k):[true,"Als ganzes Gerät verbunden. Zustand steht unter „Clients“."];z.lage.textContent=text;z.lage.className="lage "+(ok?"ok":"schlecht");
+  });
+  $("calldazu").disabled=!!arbeitet||!S.clients.includes(null);$("selbst").hidden=!selbst;$("keincall").hidden=S.clients.some(n=>n);
 }
 const C=[];let arbeitet=null;
 async function befehl(c,text){
@@ -287,7 +395,7 @@ function karte(k){
   $("karten").append(c.box);return c;
 }
 function clients(){
-  if(!S)return;master();
+  if(!S)return;calls();
   S.clients.forEach((name,k)=>{
     const c=C[k]||=karte(k);c.box.hidden=!name;if(!name)return;
     const m=name==MASTER;c.box.style.order=m?-1:0;c.pt.textContent=m?"Pegel vom Master-Eingang":"Pegel vom Client";
@@ -302,12 +410,8 @@ function clients(){
     if(c.sig!=sig){c.sig=sig;c.hoert.replaceChildren("Hört:",...andere.map(([n,j])=>{
       const an=hoert(j,k),b=el("button",{className:"klein",textContent:n,"aria-pressed":an});
       b.onclick=()=>[0,1].forEach(s=>setze({t:"cross",i:2*j+s,o:2*k+s,on:!an}));return b}),...(andere.length?[]:[" noch keine anderen Clients"]))}
-    if(m){
-      const f=[],{ein:a,aus:b}=S.master;
-      if(a)for(const s of[0,1]){const q=D.eingaenge[2*k+s],t=a.kanaele[s%a.kanaele.length];if(!(q?.laeuft&&q.quelle?.geraet==a.geraet&&q.quelle.kanal==t))f.push(`${t} @ ${a.geraet} → RX ${2*k+s+1} @ ${D.name}`)}
-      if(b)b.kanaele.forEach((n,s)=>{if(!ziele(2*k+s).some(z=>z.geraet==b.geraet&&z.nr==n&&z.laeuft))f.push(`TX ${2*k+s+1} @ ${D.name} → RX ${n} @ ${b.geraet}`)});
-      c.lage.className="lage "+(f.length?"schlecht":"ok");
-      c.lage.textContent=arbeitet||(f.length?"Noch nicht verbunden. Bleibt das so, im Dante Controller verbinden: "+f.join("; "):"Verbunden: "+[a&&"Eingang",b&&"Lautsprecher"].filter(Boolean).join(" und ")+"."+(a&&b?"":a?" Lautsprecher fehlt noch.":" Eingang fehlt noch."));
+    if(S.wege[k]){
+      const[ok,text]=lageVon(k);c.lage.className="lage "+(ok?"ok":"schlecht");c.lage.textContent=text;
       return;
     }
     const g=D.geraete.find(g=>g.name==name),fehlt=[];
@@ -327,6 +431,7 @@ function clients(){
     b.onclick=()=>befehl({t:"client-dazu",geraet:g.name},"Verbinde …");
     return el("div",{className:"geraet"},el("b",{textContent:g.name}),el("span",{textContent:`${g.ip} · sendet ${g.tx.length}, empfängt ${g.rx.length}`}),b)}),
     ...(rest.length?[]:[el("p",{className:"hinweis",textContent:D.geraete.length?"Alle gefundenen Geräte sind schon Clients.":"Suche Geräte …"})]));
+  haupt();
 }
 // --- EQ ---
 const E={n:0,ziel:"in",band:8,zug:false},ART={glocke:"Glocke",tiefen:"Low Shelf (Tiefen)",hoehen:"High Shelf (Höhen)",hochpass:"High Pass",tiefpass:"Low Pass",kerbe:"Kerbe"};
@@ -423,19 +528,23 @@ function eq(){
 }
 baueEq();
 function seite(n){document.querySelectorAll(".seite").forEach(s=>s.hidden=s.id!=n);document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.seite==n));$("alleaus").hidden=n!="matrix-seite";rta()}
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>seite(b.dataset.seite));seite("clients");
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>seite(b.dataset.seite));seite("main-seite");
 function pegel(m){
   for(const t of["in","out"])K[t].forEach((k,n)=>{
     const d=m?20*Math.log10(Math.max(m[t][n],1e-6)):-120,z=Math.max(0,Math.min(1,(d+60)/60));
     k.p=Math.max(z,m?k.p-.04:0);k.balken.style.transform=`scaleX(${k.p})`;
     if(t=="out"){if(m&&m.clip>>n&1)k.clip=Date.now();k.pegel.classList.toggle("clip",Date.now()-(k.clip||0)<1500)}
   });
+  Z.forEach((z,k)=>{for(const[t,q]of[["ein","in"],["aus","out"]]){z[t].forEach((i,s)=>i.style.transform=`scaleY(${K[q][2*k+s].p})`);
+    const p=Math.max(K[q][2*k].p,K[q][2*k+1].p);z[t+"db"].textContent=p>0?`${Math.round(p*60-60)} dB`.replace("-","−"):"kein Ton"}});
+  B_.forEach((z,k)=>{for(const[t,q]of[["ein","in"],["aus","out"]]){const p=Math.max(K[q][2*k].p,K[q][2*k+1].p),x=z["p"+t];x.i.style.transform=`scaleX(${p})`;x.d.textContent=p>0?`${Math.round(p*60-60)} dB`.replace("-","−"):"kein Ton"}});
   C.forEach((c,k)=>{
     c.pegel.forEach((x,s)=>x.i.style.transform=`scaleX(${K.in[2*k+s].p})`);
     const p=Math.max(K.in[2*k].p,K.in[2*k+1].p);c.db.textContent=p>0?`${Math.round(p*60-60)} dB`.replace("-","−"):"kein Ton";
   });
 }
 function status(ok,t){$("status").className=ok?"ok":"aus";if($("status").textContent!=t)$("status").textContent=t}
+$("calldazu").onclick=()=>befehl({t:"call-dazu"},"Lege an …");$("n1").onclick=$("mainn1").onclick=()=>befehl({t:"n-1"},"Stelle ein …");
 $("alleaus").onclick=()=>setze({t:"alles-aus"});
 baue();
 async function holen(){while(sendet||warte.size)await new Promise(r=>setTimeout(r,60));try{S=await(await fetch("/api/state")).json();zeige();clients();eq()}catch{}}
@@ -443,7 +552,7 @@ const q=new EventSource("/api/events");
 q.onmessage=e=>{
   const d=JSON.parse(e.data);if(d.state&&!E.zug){S=d.state;zeige();clients();eq()}
   if(d.dante){D=d.dante;dante()}
-  if(d.stat)statistik(d.stat);
+  if(d.stat){ST=d.stat;statistik(d.stat);if(S)haupt()}
   pegel(d.meters);
   if(d.running)status(true,"Ton läuft"+(d.meters.xruns?` · ${d.meters.xruns} Aussetzer`:""));
   else status(false,"Kein Ton. Dante-Uhr fehlt oder Gerät startet noch.");

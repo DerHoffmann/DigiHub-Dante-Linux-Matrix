@@ -8,7 +8,9 @@ Dante läuft hier über das inoffizielle Projekt [Inferno](https://github.com/te
 
 ## Funktionen
 
+- **Main:** alle Busse als Mischpult auf einen Blick, mit Pegeln, Lautstärke, Mute und Warnungen, auch fürs Handy
 - **Clients:** alle Dante-Geräte im Netz sehen und per Klick verbinden, bis zu 4 Stereo-Plätze, mit Lautstärke, Mute und Live-Pegel
+- **Calls:** pro Bus ein Rückkanal und ein Sendekanal, frei wählbar, auch mehrere Calls auf einem PC; N-1 stellt sich selbst ein
 - **Master:** Haupt-Eingang und Haupt-Lautsprecher frei wählbar, auch auf verschiedenen Geräten; belegt einen der 4 Plätze
 - **Filter:** Echofilter (WebRTC AEC) und Rauschfilter (RNNoise, nur für Sprache)
 - **EQ:** 16 Bänder parametrisch für Eingang und Ausgang, mit High Pass, Low Shelf, High Shelf und Live-RTA
@@ -41,6 +43,8 @@ bash mischer/mischer.sh einrichten
 
 ## Bedienung
 
+Schritt für Schritt: **[Anleitung](docs/ANLEITUNG.md)**
+
 | Befehl | Wirkung |
 |---|---|
 | `bash mischer/mischer.sh start` | starten |
@@ -67,4 +71,5 @@ Die Weboberfläche hat **kein Passwort**. Sie antwortet nur Geräten aus dem eig
 | `mischer/server.py` | Webserver und Einstellungen |
 | `mischer/dante.py` | Geräte finden und verbinden |
 | `mischer/index.html` | Weboberfläche |
+| `docs/ANLEITUNG.md` | Anleitung |
 | `tests/` | Tests, laufen bei jeder Änderung auf GitHub |

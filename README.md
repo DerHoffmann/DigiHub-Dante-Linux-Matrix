@@ -1,0 +1,70 @@
+# DigiHub-Dante-Linux-Matrix
+
+[![Test](https://github.com/DerHoffmann/DigiHub-Dante-Linux-Matrix/actions/workflows/test.yml/badge.svg)](https://github.com/DerHoffmann/DigiHub-Dante-Linux-Matrix/actions/workflows/test.yml)
+
+Audio-Mischer für Dante-Netze unter Linux, bedient im Browser. Geräte im Netz anklicken, und jeder hört alle anderen, aber nicht sich selbst (N-1).
+
+Dante läuft hier über das inoffizielle Projekt [Inferno](https://github.com/teodly/inferno). Dieses Projekt gehört nicht zu Audinate und wird von Audinate nicht unterstützt. Dante ist eine Marke von Audinate.
+
+## Funktionen
+
+- **Clients:** alle Dante-Geräte im Netz sehen und per Klick verbinden, bis zu 4 Stereo-Plätze, mit Lautstärke, Mute und Live-Pegel
+- **Master:** Haupt-Eingang und Haupt-Lautsprecher frei wählbar, auch auf verschiedenen Geräten; belegt einen der 4 Plätze
+- **Filter:** Echofilter (WebRTC AEC) und Rauschfilter (RNNoise, nur für Sprache)
+- **EQ:** 16 Bänder parametrisch für Eingang und Ausgang, mit High Pass, Low Shelf, High Shelf und Live-RTA
+- **Matrix:** 8 × 8 mit Lautstärke je Verbindung und Warnung vor Rückkopplung
+- **Statistik:** Laufzeit, Aussetzer, Pakete und CPU
+
+## Voraussetzungen
+
+- Debian 13 auf einem PC (x86-64 mit AVX2) oder in einer virtuellen Maschine
+- Kabel-LAN im selben Netz wie die Dante-Geräte
+
+## Installation
+
+Optional unter Windows eine Hyper-V-VM anlegen (PowerShell als Administrator, `Ethernet` durch den eigenen Anschluss ersetzen):
+
+```powershell
+.\vm-erstellen.ps1 -Iso C:\Pfad\debian.iso -Anschluss "Ethernet"
+```
+
+In Debian als normaler Benutzer:
+
+```bash
+git clone https://github.com/DerHoffmann/DigiHub-Dante-Linux-Matrix.git
+cd DigiHub-Dante-Linux-Matrix
+bash inferno-installieren.sh
+bash mischer/mischer.sh einrichten
+```
+
+`einrichten` baut den Mischer und startet ihn künftig mit dem Rechner. Danach im Browser `http://<IP-des-Rechners>:8080` öffnen.
+
+## Bedienung
+
+| Befehl | Wirkung |
+|---|---|
+| `bash mischer/mischer.sh start` | starten |
+| `bash mischer/mischer.sh stop` | anhalten bis zum nächsten Rechnerstart |
+| `bash mischer/mischer.sh neustart` | neu starten |
+| `bash mischer/mischer.sh status` | Zustand anzeigen |
+| `bash mischer/mischer.sh log` | letzte Meldungen anzeigen |
+
+## Sicherheit
+
+Die Weboberfläche hat **kein Passwort**. Sie antwortet nur Geräten aus dem eigenen Netz, aber jeder dort kann den Mischer bedienen. Port 8080 nicht ins Internet freigeben.
+
+## Grenzen
+
+- 8 Ein- und 8 Ausgänge, 48 kHz
+- Der Mischer puffert etwa 40 ms, dazu kommt die Dante-Latenz.
+- Der Echofilter ist mit simuliertem Echo getestet, noch nicht mit echtem Mikrofon und Lautsprecher.
+
+## Aufbau
+
+| Datei | Aufgabe |
+|---|---|
+| `mischer/mischer.c` | Ton: Filter, EQ, Matrix, Pegel |
+| `mischer/server.py` | Webserver und Einstellungen |
+| `mischer/dante.py` | Geräte finden und verbinden |
+| `mischer/index.html` | Weboberfläche |
+| `tests/` | Tests, laufen bei jeder Änderung auf GitHub |

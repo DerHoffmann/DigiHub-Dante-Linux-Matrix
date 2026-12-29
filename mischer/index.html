@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inferno Mischer</title>
+<style>
+:root{color-scheme:dark;--bg:#15181b;--fl:#1e2327;--li:#343b41;--tx:#e8ebed;--ru:#a3adb5;--an:#e9a23b;--ok:#53b985;--ro:#e5635a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 "Segoe UI",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--li)}
+h1{font-size:18px;margin:0;font-weight:600}
+#status{color:var(--ru);flex:1;min-width:180px}
+#status.ok::before,#status.aus::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--ok)}
+#status.aus{color:var(--ro)}#status.aus::before{background:var(--ro)}
+main{padding:16px 20px;display:grid;gap:16px}
+.rolle{overflow-x:auto}
+table{border-collapse:separate;border-spacing:3px}
+th{font-weight:400;text-align:left;padding:0}
+button,input{font:inherit;color:inherit}
+button{background:var(--fl);border:1px solid var(--li);border-radius:5px;min-height:36px;padding:0 12px;cursor:pointer}
+button:hover{border-color:var(--ru)}
+:focus-visible{outline:2px solid var(--an);outline-offset:1px}
+.kanal{background:var(--fl);border-radius:5px;padding:7px 8px;display:grid;gap:6px}
+.ein .kanal{grid-template-columns:92px 104px 58px 44px;align-items:center;width:max-content}
+.aus .kanal{width:92px;justify-items:stretch}
+.name{background:none;border:1px solid transparent;border-radius:4px;padding:3px 5px;width:100%;min-width:0}
+.name:hover{border-color:var(--li)}
+.db{color:var(--ru);font-variant-numeric:tabular-nums;font-size:13px;text-align:right;white-space:nowrap}
+.stumm{min-height:28px;padding:0 6px;font-size:13px}
+.stumm[aria-pressed=true]{background:var(--ro);border-color:var(--ro);color:#1b0b0a;font-weight:600}
+input[type=range]{accent-color:var(--an);width:100%;margin:0;height:22px}
+.pegel{grid-column:1/-1;height:5px;border-radius:3px;background:#0c0e10;overflow:hidden}
+.pegel i{display:block;height:100%;background:var(--ok);transform-origin:left;transform:scaleX(0)}
+.pegel.clip i{background:var(--ro)}
+.punkt{width:92px;height:56px;font-size:13px;padding:0;color:var(--ru);font-variant-numeric:tabular-nums}
+.punkt.an{background:var(--an);border-color:var(--an);color:#1c1405;font-weight:600}
+.punkt.wahl{outline:2px solid var(--tx);outline-offset:1px}
+th{vertical-align:bottom}
+.ein .kanal select{grid-column:1/-1;width:100%;min-height:30px;font:inherit;font-size:13px;color:var(--tx);background:#15181b;border:1px solid var(--li);border-left:4px solid var(--li);border-radius:4px;padding:2px 6px}
+.ein select.an{border-left-color:var(--ok)}.ein select.wartet{border-left-color:var(--ro)}
+.ziel{font-size:12px;line-height:1.35;color:var(--ru);height:2.7em;overflow:hidden;overflow-wrap:anywhere}
+.punkt.kreis{background:var(--ro);border-color:var(--ro)}
+h2{font-size:15px;font-weight:600;margin:0 0 8px}
+.info{display:flex;flex-wrap:wrap;gap:16px 48px;border-top:1px solid var(--li);padding-top:16px}
+dl{display:grid;grid-template-columns:auto auto;gap:4px 20px;margin:0}dt{color:var(--ru)}dd{margin:0;font-variant-numeric:tabular-nums}
+nav{display:flex;gap:4px}nav button[aria-current=true]{background:var(--an);border-color:var(--an);color:#1c1405;font-weight:600}
+[hidden]{display:none!important}
+#karten{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.karte{background:var(--fl);border-radius:8px;padding:16px;display:grid;gap:12px;align-content:start;min-width:0}
+.karte h2{font-size:17px;margin:0;overflow-wrap:anywhere}.kopf{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.karte label{display:grid;grid-template-columns:1fr auto;gap:2px 10px;color:var(--ru);font-size:13px}.karte label input{grid-column:1/-1;height:30px}
+.gross{height:11px;border-radius:4px;margin-bottom:4px}
+.hoert{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--ru);font-size:13px}
+.hoert button[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#08170f;font-weight:600}
+.lage{margin:0;font-size:13px;color:var(--ru)}.lage.ok{color:var(--ok)}.lage.schlecht{color:var(--ro)}
+.filter{display:flex;flex-wrap:wrap;gap:6px}.filter button{flex:1 1 auto;min-height:32px;padding:0 10px;font-size:13px}
+.filter button[aria-pressed=true]{background:var(--an);border-color:var(--an);color:#1c1405;font-weight:600}
+.leiste{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+select.feld,input.feld{font:inherit;color:var(--tx);background:var(--fl);border:1px solid var(--li);border-radius:5px;min-height:36px;padding:0 8px}
+input.feld{width:96px}.leiste label{display:flex;align-items:center;gap:8px;color:var(--ru)}
+.leiste button[aria-pressed=true]{background:var(--an);border-color:var(--an);color:#1c1405;font-weight:600}
+#kurve{width:100%;height:auto;display:block;background:var(--fl);border-radius:8px;touch-action:none;user-select:none}
+#kurve text{fill:var(--ru);font-size:12px}#kurve .netz{stroke:var(--li);stroke-width:1}#kurve .null{stroke:var(--ru);stroke-width:1}
+#rta{fill:var(--ok);opacity:.45}#rtaskala{visibility:hidden}.rta #rtaskala{visibility:visible}#kurve #rtaskala text{fill:var(--ok);text-anchor:end}
+#linie{fill:none;stroke:var(--an);stroke-width:2.5}.aus #linie{stroke:var(--ru);stroke-dasharray:5 5}
+.band{cursor:grab}.band circle{fill:var(--bg);stroke:var(--an);stroke-width:2}.band.wahl circle{fill:var(--an)}.band.stumm circle{stroke:var(--li)}
+#kurve .band text{fill:var(--tx);font-size:11px;text-anchor:middle;pointer-events:none}#kurve .band.wahl text{fill:#1c1405;font-weight:700}
+.suche{display:grid;gap:8px;max-width:760px}.geraet{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;background:var(--fl);border-radius:6px;padding:10px 14px}
+.geraet b{flex:1 1 180px;font-weight:600;overflow-wrap:anywhere}.geraet span{color:var(--ru);font-size:13px}
+#geraete{border-spacing:0}#geraete th{color:var(--ru);padding:0 20px 4px 0}#geraete td{padding:2px 20px 2px 0}
+#warnung{color:var(--ro);flex-basis:100%;margin:0}
+#punkt{background:var(--fl);border-radius:6px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;position:sticky;bottom:8px;border:1px solid var(--li)}
+#punkt input{flex:1;min-width:200px;max-width:460px}
+.hinweis{color:var(--ru);margin:0;max-width:75ch}
+#fehler{color:var(--ro);margin:0}
+</style>
+</head>
+<body>
+<header><h1>Inferno Mischer</h1><span id="status" role="status">Verbinde …</span><nav><button data-seite="clients">Clients</button><button data-seite="eq-seite">EQ</button><button data-seite="matrix-seite">Matrix</button><button data-seite="info-seite">Statistik</button></nav><button id="alleaus">Alle Verbindungen aus</button></header>
+<main>
+<p id="fehler" role="alert" hidden></p>
+<div id="clients" class="seite" style="display:grid;gap:20px">
+<section><h2>Master</h2><div class="leiste">
+<label>Master-Eingang <select id="m-ein" class="feld"></select></label>
+<label>Master-Lautsprecher <select id="m-aus" class="feld"></select></label>
+</div><p class="hinweis">Den Master-Eingang (z. B. das Hauptmikrofon) hören alle Clients. Auf dem Master-Lautsprecher sind alle Clients zu hören, aber nicht der Master-Eingang.</p></section>
+<div id="karten"></div>
+<section><h2>Geräte im Netz</h2><div id="suche" class="suche"></div></section>
+<p class="hinweis">„Als Client nehmen“ verbindet die ersten beiden Kanäle des Geräts in beide Richtungen mit dem Mischer. Jeder Client hört dann alle anderen, aber nicht sich selbst. Möglich sind bis zu 4 Clients, oder 3 Clients und der Master.</p>
+</div>
+<div id="eq-seite" class="seite" style="display:grid;gap:14px">
+<div class="leiste">
+<label>Client <select id="eqwer" class="feld"></select></label>
+<label>Wo <select id="eqwo" class="feld"><option value="in">Ton vom Client</option><option value="out">Was der Client hört</option></select></label>
+<button id="eqan">EQ einschalten</button><button id="eqnull">Zurücksetzen</button><button id="rtaan" aria-pressed="false">RTA einschalten</button>
+</div>
+<div class="leiste" id="schnell"><span class="hinweis">Filter:</span></div>
+<svg id="kurve" viewBox="0 0 1000 380" role="group" aria-label="EQ-Kurve"></svg>
+<div class="leiste" id="bandfeld"></div>
+<p class="hinweis">High Pass schneidet tiefes Rumpeln weg. Low Shelf und High Shelf heben oder senken alle Tiefen oder Höhen: einschalten, dann den markierten Punkt hoch oder runter ziehen.</p>
+<p class="hinweis">Punkte ziehen ändert Frequenz und Lautstärke, das Mausrad die Breite (Q). Doppelklick setzt ein Band auf 0 dB. Ein höheres Q macht das Band schmaler.</p>
+</div>
+<div id="matrix-seite" class="seite" style="display:grid;gap:16px">
+<div class="rolle"><table id="matrix"></table></div>
+<section id="punkt" aria-label="Gewählte Verbindung"><span id="ptitel">Klick auf ein Feld, um einen Eingang auf einen Ausgang zu legen.</span></section>
+<p class="hinweis">Die Quelle eines Eingangs wählst du in der Liste unter seinem Namen. Wer einen Ausgang empfängt, stellst du im Dante Controller ein. Rote Felder schicken einem Gerät seinen eigenen Ton zurück, das kann pfeifen. Doppelklick auf einen Regler stellt 0 dB ein.</p>
+</div>
+<div id="info-seite" class="seite info">
+<section><h2>Statistik</h2><dl id="stat"></dl></section>
+<section><h2>Dante-Geräte im Netz</h2><table id="geraete"></table></section>
+</div>
+</main>
+<script>
+const N=8,MIN=-60,MAX=10,$=id=>document.getElementById(id);
+let D={eingaenge:[],ausgaenge:{},geraete:[]},S=null,wahl=null,zieht=null;
+const el=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,b]of Object.entries(p))a in e?e[a]=b:e.setAttribute(a,b);e.append(...k);return e};
+const db=v=>v<=MIN?"aus":(v>0?"+":"")+v.toFixed(1).replace(".",",").replace("-","−")+" dB";
+const warte=new Map();let sendet=false;
+function setze(c){ // pro Regler nur den neuesten Wert schicken
+  const k=[c.t,c.ziel,c.n,c.band,c.i,c.o].join();warte.set(k,{...warte.get(k),...c});sende();
+}
+async function sende(){
+  if(sendet)return;sendet=true;
+  while(warte.size){
+    const[k,c]=warte.entries().next().value;warte.delete(k);
+    try{
+      const r=await fetch("/api/set",{method:"POST",headers:{"Content-Type":"application/json","X-Mischer":"1"},body:JSON.stringify(c)});
+      if(!r.ok)throw Error((await r.json()).fehler);
+      $("fehler").hidden=true;
+    }catch(e){$("fehler").textContent="Änderung nicht übernommen: "+e.message;$("fehler").hidden=false}
+  }
+  sendet=false;
+}
+function regler(label,wert,cb){
+  const r=el("input",{type:"range",min:MIN,max:MAX,step:.5,value:wert,"aria-label":label});
+  r.oninput=()=>{zieht=r;cb(+r.value)};r.onchange=()=>{zieht=null};
+  r.ondblclick=()=>{r.value=0;cb(0)};
+  return r;
+}
+const K={in:[],out:[]},P=[];
+const quelle=i=>D.eingaenge[i]?.quelle,ziele=o=>D.ausgaenge[o+1]||[];
+const qtext=q=>`${q.kanal} @ ${q.geraet}`;
+const kreis=(i,o)=>{const q=quelle(i);return!!q&&ziele(o).some(z=>z.geraet.toLowerCase()==q.geraet.toLowerCase())};
+const ein=i=>S.in[i].name+(quelle(i)?` (${qtext(quelle(i))})`:""),aus=o=>S.out[o].name+(ziele(o).length?` (${ziele(o).map(qtext).join(", ")})`:"");
+function dante(){
+  const neu=JSON.stringify(D.geraete.map(g=>[g.name,g.tx]));
+  K.in.forEach((k,i)=>{
+    const s=k.wahl;if(document.activeElement==s&&s.offen)return;
+    const q=quelle(i),w=q?JSON.stringify([q.geraet,q.kanal]):"";
+    if(s.liste!=neu+w){
+      s.liste=neu+w;
+      const da=D.geraete.some(g=>g.name==q?.geraet&&g.tx.includes(q.kanal));
+      s.replaceChildren(el("option",{value:"",textContent:"Keine Quelle"}),
+        ...(q&&!da?[el("option",{value:w,textContent:qtext(q)+" – nicht gefunden"})]:[]),
+        ...D.geraete.map(g=>el("optgroup",{label:g.name},...g.tx.map(t=>el("option",{value:JSON.stringify([g.name,t]),textContent:`${t} @ ${g.name}`})))));
+    }
+    s.value=w;const an=!!D.eingaenge[i]?.laeuft;
+    s.className=q?(an?"an":"wartet"):"";s.title=q?qtext(q)+(an?" – empfängt":" – kein Empfang"):"Keine Quelle verbunden";
+  });
+  K.out.forEach((k,o)=>{const z=ziele(o);k.ziel.textContent=z.length?z.map(x=>qtext(x)).join(", "):"Kein Empfänger";
+    k.ziel.title=z.length?z.map(x=>qtext(x)+(x.laeuft?" – empfängt":" – kein Empfang")).join("\n"):"Empfänger im Dante Controller verbinden"});
+  $("geraete").replaceChildren(el("tr",{},...["Name","Adresse","Sendet","Empfängt"].map(t=>el("th",{textContent:t}))),
+    ...D.geraete.map(g=>el("tr",{},...[g.name,g.ip,g.tx.length+" Kanäle",g.rx.length+" Kanäle"].map(t=>el("td",{textContent:t})))));
+  if(!D.geraete.length)$("geraete").replaceChildren(el("tr",{},el("td",{textContent:"Keine anderen Geräte gefunden."})));
+  if(S){zeige();clients()}
+}
+function statistik(s){
+  if(s.laufzeit==null)return;
+  const d=Math.floor(s.laufzeit/86400),h=Math.floor(s.laufzeit/3600)%24,m=Math.floor(s.laufzeit/60)%60;
+  const max=t=>{const v=Math.max(...s.spitzen[t]);return v>0?`${(20*Math.log10(v)).toFixed(1).replace(".",",").replace("-","−")} dB auf ${S?S[t][s.spitzen[t].indexOf(v)].name:""}`:"noch kein Ton"};
+  const z=n=>n.toLocaleString("de-DE");
+  $("stat").replaceChildren(...[
+    ["Ton läuft seit",s.laufzeit?(d?d+" Tg. ":"")+`${h} Std. ${m} Min.`:"steht"],
+    ["Aussetzer",s.aussetzer?`${s.aussetzer}, zuletzt ${s.zeiten.at(-1)}`:"keine"],
+    ["Neustarts nach Fehler",z(s.abstuerze)],
+    ["Empfangene Pakete",z(s.pakete_ein)+" pro Sekunde"],
+    ["Gesendete Pakete",z(s.pakete_aus)+" pro Sekunde"],
+    ["Verworfene Pakete",z(s.verworfen)+" seit VM-Start"],
+    ["Lautester Eingang",max("in")],["Lautester Ausgang",max("out")],
+    ["Prozessorlast",s.cpu.toLocaleString("de-DE")+" % eines Kerns"],
+    ["Eigener Dante-Name",D.name||"nicht erreichbar"],
+  ].flatMap(([a,b])=>[el("dt",{textContent:a}),el("dd",{textContent:b})]));
+}
+function kanal(t,n){
+  const art=t=="in"?"Eingang":"Ausgang",nr=(t=="in"?"RX ":"TX ")+(n+1);
+  const name=el("input",{className:"name",maxLength:24,title:nr+" – Namen ändern","aria-label":`Name ${art} ${n+1}`});
+  name.onchange=()=>setze({t,n,name:name.value});
+  name.onkeydown=e=>{if(e.key=="Enter")name.blur()};
+  const wert=el("span",{className:"db"});
+  const fader=regler(`Lautstärke ${art} ${n+1}`,0,v=>{wert.textContent=db(v);setze({t,n,db:v})});
+  const mute=el("button",{className:"stumm",textContent:"Mute","aria-label":`${art} ${n+1} stumm`});
+  mute.onclick=()=>setze({t,n,mute:!S[t][n].mute});
+  const balken=el("i"),pegel=el("div",{className:"pegel"},balken);
+  const k=K[t][n]={name,wert,fader,mute,balken,pegel,p:0};
+  if(t=="in"){
+    const s=k.wahl=el("select",{"aria-label":`Dante-Quelle für Eingang ${n+1}`});
+    s.onpointerdown=s.onkeydown=()=>{s.offen=true};s.onblur=()=>{s.offen=false;dante()};
+    s.onchange=()=>{const w=s.value?JSON.parse(s.value):null;s.offen=false;setze({t:"quelle",n,quelle:w&&{geraet:w[0],kanal:w[1]}});s.blur()};
+  }else k.ziel=el("div",{className:"ziel"});
+  return el("th",{className:t=="in"?"ein":"aus"},el("div",{className:"kanal"},name,...(t=="in"?[fader,wert,mute,k.wahl]:[k.ziel,fader,wert,mute]),pegel));
+}
+function baue(){
+  const m=$("matrix");m.append(el("tr",{},el("td"),...Array.from({length:N},(_,o)=>kanal("out",o))));
+  for(let i=0;i<N;i++){
+    P[i]=[];const tr=el("tr",{},kanal("in",i));
+    for(let o=0;o<N;o++){
+      const b=P[i][o]=el("button",{className:"punkt"});
+      b.onclick=()=>{wahl=[i,o];if(!S.cross[i][o].on)setze({t:"cross",i,o,on:true});zeige();punkt()};
+      tr.append(el("td",{},b));
+    }
+    m.append(tr);
+  }
+}
+let pr=null;
+function punkt(){
+  const[i,o]=wahl,wert=el("span",{className:"db"});
+  pr={wert,titel:$("ptitel"),warn:el("p",{id:"warnung",hidden:true,textContent:"Achtung: Dieses Gerät bekommt so seinen eigenen Ton zurück. Das kann pfeifen."})};
+  pr.fader=regler("Lautstärke der Verbindung",S.cross[i][o].db,v=>{wert.textContent=db(v);setze({t:"cross",i,o,db:v})});
+  pr.knopf=el("button",{});pr.knopf.onclick=()=>setze({t:"cross",i,o,on:!S.cross[i][o].on});
+  $("punkt").replaceChildren(pr.titel,pr.fader,wert,pr.knopf,pr.warn);zeige();
+}
+function zeige(){
+  for(const t of["in","out"])S[t].forEach((s,n)=>{
+    const k=K[t][n];if(document.activeElement!=k.name)k.name.value=s.name;
+    if(zieht!=k.fader){k.fader.value=s.db;k.wert.textContent=db(s.db)}
+    k.mute.setAttribute("aria-pressed",s.mute);
+  });
+  S.cross.forEach((z,i)=>z.forEach((c,o)=>{
+    const b=P[i][o];b.classList.toggle("an",c.on);b.classList.toggle("kreis",c.on&&kreis(i,o));b.title=`${ein(i)} → ${aus(o)}`;b.classList.toggle("wahl",!!wahl&&wahl[0]==i&&wahl[1]==o);
+    b.textContent=c.on?db(c.db):"·";b.setAttribute("aria-pressed",c.on);
+    b.setAttribute("aria-label",`${ein(i)} auf ${aus(o)}: ${c.on?db(c.db):"nicht verbunden"}`);
+  }));
+  if(pr&&wahl){const[i,o]=wahl,c=S.cross[i][o];
+    pr.titel.textContent=`${ein(i)} → ${aus(o)}`;pr.warn.hidden=!kreis(i,o);
+    if(zieht!=pr.fader){pr.fader.value=c.db;pr.wert.textContent=db(c.db)}
+    pr.knopf.textContent=c.on?"Verbindung ausschalten":"Verbindung einschalten"}
+}
+const MASTER="★ Master",M={sig:null};
+function master(){
+  const ein=["Nicht gesetzt",null],zeig=(v,liste)=>v&&!liste.some(o=>JSON.stringify(o[1])==JSON.stringify(v));
+  const wahl={ein:[],aus:[]};
+  for(const g of D.geraete){
+    for(let n=0;n<g.tx.length;n+=2)if(g.tx[n+1])wahl.ein.push([`${g.name}: ${g.tx[n]} + ${g.tx[n+1]} (Stereo)`,{geraet:g.name,kanaele:[g.tx[n],g.tx[n+1]]}]);
+    for(const t of g.tx)wahl.ein.push([`${g.name}: ${t} (Mono)`,{geraet:g.name,kanaele:[t]}]);
+    for(let n=0;n<g.rx.length;n+=2)wahl.aus.push(g.rx[n+1]?[`${g.name}: ${g.rx[n].name} + ${g.rx[n+1].name}`,{geraet:g.name,kanaele:[n+1,n+2]}]:[`${g.name}: ${g.rx[n].name}`,{geraet:g.name,kanaele:[n+1]}]);
+  }
+  const sig=JSON.stringify([wahl,S.master,arbeitet]);if(M.sig==sig)return;
+  if(M.offen)return;M.sig=sig;
+  for(const t of["ein","aus"]){
+    const v=S.master[t],liste=[ein,...wahl[t]];
+    if(zeig(v,liste))liste.push([`${v.geraet}: ${v.kanaele.join(" + ")} (nicht im Netz)`,v]);
+    const s=$("m-"+t);s.replaceChildren(...liste.map(([text,w])=>el("option",{value:JSON.stringify(w),textContent:text})));
+    s.value=JSON.stringify(v);s.disabled=!!arbeitet;
+    s.onfocus=()=>{M.offen=true};s.onblur=()=>{M.offen=false;clients()};
+    s.onchange=()=>{const w=JSON.parse(s.value);M.offen=false;s.blur();befehl({t:"master",seite:t,wahl:w},"Verbinde …")};
+  }
+}
+const C=[];let arbeitet=null;
+async function befehl(c,text){
+  arbeitet=text;clients();
+  try{
+    const r=await fetch("/api/set",{method:"POST",headers:{"Content-Type":"application/json","X-Mischer":"1"},body:JSON.stringify(c)});
+    const f=r.ok?"":(await r.json()).fehler;
+    if(f=="BELEGT"){arbeitet=null;
+      if(confirm(`${c.wahl?.geraet||c.geraet} empfängt auf ${c.wahl?"diesem Kanal":"Kanal 1 oder 2"} schon etwas anderes. Diese Verbindung durch den Mischer ersetzen?`))return befehl({...c,ersetzen:true},text);
+      return;}
+    $("fehler").textContent=f;$("fehler").hidden=!f;
+  }catch(e){$("fehler").textContent="Mischer antwortet nicht";$("fehler").hidden=false}
+  finally{arbeitet=null;M.sig=null;clients()}
+}
+const paar=(t,k,w)=>{for(const n of[2*k,2*k+1])setze({t,n,...w})};
+const hoert=(a,b)=>S.cross[2*a][2*b].on||S.cross[2*a+1][2*b+1].on; // b hört a
+function karte(k){
+  const c={},regl=(t,titel)=>{const w=el("span",{className:"db"}),x=el("span",{textContent:titel}),f=regler(titel,0,v=>{w.textContent=db(v);paar(t,k,{db:v})});c[t]={w,f,x};return el("label",{},x,w,f)};
+  c.titel=el("h2");c.weg=el("button",{textContent:"Entfernen"});
+  c.weg.onclick=()=>befehl({t:"client-weg",n:k},"Trenne …");
+  c.pegel=[0,1].map(s=>{const i=el("i"),p=el("div",{className:"pegel gross"},i);return{i,p}});
+  c.mute=el("button",{className:"stumm",textContent:"Mute"});c.mute.onclick=()=>paar("in",k,{mute:!(S.in[2*k].mute&&S.in[2*k+1].mute)});
+  const fx=(key,text,titel)=>{const b=c[key]=el("button",{textContent:text,title:titel});b.onclick=()=>setze({t:"fx",n:k,[key]:!S.fx[k][key]});return b};
+  c.eq=el("button",{textContent:"EQ",title:"16-Band-EQ öffnen"});c.eq.onclick=()=>{E.n=k;E.ziel="in";seite("eq-seite");eq()};
+  c.filter=el("div",{className:"filter"},fx("aec","Echofilter","Entfernt Echo, wenn das Mikrofon den Lautsprecher mithört (AEC)"),fx("nr","Rauschfilter","Entfernt Rauschen, nur für Sprache geeignet (RNNoise)"),c.eq);
+  c.db=el("span",{className:"db"});c.lage=el("p",{className:"lage"});c.hoert=el("div",{className:"hoert"});
+  c.box=el("article",{className:"karte"},el("div",{className:"kopf"},c.titel,c.weg),
+    el("div",{},el("div",{className:"kopf lage"},c.pt=el("span",{textContent:"Pegel vom Client"}),c.db),...c.pegel.map(x=>x.p)),
+    regl("in","Lautstärke dieses Clients"),c.mute,c.filter,regl("out","Was dieser Client hört"),c.hoert,c.lage);
+  $("karten").append(c.box);return c;
+}
+function clients(){
+  if(!S)return;master();
+  S.clients.forEach((name,k)=>{
+    const c=C[k]||=karte(k);c.box.hidden=!name;if(!name)return;
+    const m=name==MASTER;c.box.style.order=m?-1:0;c.pt.textContent=m?"Pegel vom Master-Eingang":"Pegel vom Client";
+    [["in",m?"Lautstärke Master-Eingang":"Lautstärke dieses Clients"],["out",m?"Lautstärke Master-Lautsprecher":"Was dieser Client hört"]].forEach(([t,x])=>{c[t].x.textContent=x;c[t].f.setAttribute("aria-label",x+", "+name)});
+    c.titel.textContent=name;c.weg.disabled=!!arbeitet;c.weg.setAttribute("aria-label",name+" entfernen");
+    for(const t of["in","out"])if(zieht!=c[t].f){c[t].f.value=S[t][2*k].db;c[t].w.textContent=db(S[t][2*k].db)}
+    c.mute.setAttribute("aria-pressed",S.in[2*k].mute&&S.in[2*k+1].mute);c.mute.setAttribute("aria-label",name+" stumm");
+    c.aec.setAttribute("aria-pressed",S.fx[k].aec);c.nr.setAttribute("aria-pressed",S.fx[k].nr);
+    c.eq.setAttribute("aria-pressed",S.eq.in[k].on||S.eq.out[k].on);
+    const andere=S.clients.map((n,j)=>[n,j]).filter(([n,j])=>n&&j!=k);
+    const sig=JSON.stringify(andere.map(([n,j])=>[n,hoert(j,k)]));
+    if(c.sig!=sig){c.sig=sig;c.hoert.replaceChildren("Hört:",...andere.map(([n,j])=>{
+      const an=hoert(j,k),b=el("button",{className:"klein",textContent:n,"aria-pressed":an});
+      b.onclick=()=>[0,1].forEach(s=>setze({t:"cross",i:2*j+s,o:2*k+s,on:!an}));return b}),...(andere.length?[]:[" noch keine anderen Clients"]))}
+    if(m){
+      const f=[],{ein:a,aus:b}=S.master;
+      if(a)for(const s of[0,1]){const q=D.eingaenge[2*k+s],t=a.kanaele[s%a.kanaele.length];if(!(q?.laeuft&&q.quelle?.geraet==a.geraet&&q.quelle.kanal==t))f.push(`${t} @ ${a.geraet} → RX ${2*k+s+1} @ ${D.name}`)}
+      if(b)b.kanaele.forEach((n,s)=>{if(!ziele(2*k+s).some(z=>z.geraet==b.geraet&&z.nr==n&&z.laeuft))f.push(`TX ${2*k+s+1} @ ${D.name} → RX ${n} @ ${b.geraet}`)});
+      c.lage.className="lage "+(f.length?"schlecht":"ok");
+      c.lage.textContent=arbeitet||(f.length?"Noch nicht verbunden. Bleibt das so, im Dante Controller verbinden: "+f.join("; "):"Verbunden: "+[a&&"Eingang",b&&"Lautsprecher"].filter(Boolean).join(" und ")+"."+(a&&b?"":a?" Lautsprecher fehlt noch.":" Eingang fehlt noch."));
+      return;
+    }
+    const g=D.geraete.find(g=>g.name==name),fehlt=[];
+    if(g){
+      for(const s of[0,1]){
+        const q=D.eingaenge[2*k+s];
+        if(g.tx.length&&!(q?.quelle?.geraet==name&&q.laeuft))fehlt.push(`${g.tx[s%g.tx.length]} @ ${name} → RX ${2*k+s+1} @ ${D.name}`);
+        if(g.rx[s]&&!ziele(2*k+s).some(z=>z.geraet==name&&z.laeuft))fehlt.push(`TX ${2*k+s+1} @ ${D.name} → ${g.rx[s].name} @ ${name}`);
+      }
+    }
+    c.lage.className="lage "+(g&&!fehlt.length?"ok":"schlecht");
+    c.lage.textContent=arbeitet||(!g?"Gerät ist gerade nicht im Netz.":fehlt.length?"Noch nicht verbunden. Bleibt das so, im Dante Controller verbinden: "+fehlt.join("; "):"Verbunden, sendet und empfängt.");
+  });
+  const frei=S.clients.some(n=>!n),rest=D.geraete.filter(g=>!S.clients.includes(g.name));
+  $("suche").replaceChildren(...rest.map(g=>{
+    const b=el("button",{textContent:arbeitet||"Als Client nehmen",disabled:!frei||!!arbeitet,"aria-label":g.name+" als Client nehmen"});
+    b.onclick=()=>befehl({t:"client-dazu",geraet:g.name},"Verbinde …");
+    return el("div",{className:"geraet"},el("b",{textContent:g.name}),el("span",{textContent:`${g.ip} · sendet ${g.tx.length}, empfängt ${g.rx.length}`}),b)}),
+    ...(rest.length?[]:[el("p",{className:"hinweis",textContent:D.geraete.length?"Alle gefundenen Geräte sind schon Clients.":"Suche Geräte …"})]));
+}
+// --- EQ ---
+const E={n:0,ziel:"in",band:8,zug:false},ART={glocke:"Glocke",tiefen:"Low Shelf (Tiefen)",hoehen:"High Shelf (Höhen)",hochpass:"High Pass",tiefpass:"Low Pass",kerbe:"Kerbe"};
+const OHNE_DB=["hochpass","tiefpass","kerbe"],B=1000,H=380,R=48000;
+const xf=f=>Math.log(f/20)/Math.log(1000)*B,fx_=x=>20*Math.pow(1000,x/B),yd=d=>H/2-d*(H/2-14)/20,dy=y=>(H/2-y)*20/(H/2-14);
+const klemm=(v,a,b)=>Math.max(a,Math.min(b,v));
+function koef(b){ // gleiche Formeln wie eq.h
+  const A=Math.pow(10,b.db/40),w=2*Math.PI*b.f/R,c=Math.cos(w),al=Math.sin(w)/(2*b.q),s=2*Math.sqrt(A)*al;
+  switch(b.typ){
+    case"glocke":return[1+al*A,-2*c,1-al*A,1+al/A,-2*c,1-al/A];
+    case"tiefen":return[A*(A+1-(A-1)*c+s),2*A*(A-1-(A+1)*c),A*(A+1-(A-1)*c-s),A+1+(A-1)*c+s,-2*(A-1+(A+1)*c),A+1+(A-1)*c-s];
+    case"hoehen":return[A*(A+1+(A-1)*c+s),-2*A*(A-1+(A+1)*c),A*(A+1+(A-1)*c-s),A+1-(A-1)*c+s,2*(A-1-(A+1)*c),A+1-(A-1)*c-s];
+    case"hochpass":return[(1+c)/2,-1-c,(1+c)/2,1+al,-2*c,1-al];
+    case"tiefpass":return[(1-c)/2,1-c,(1-c)/2,1+al,-2*c,1-al];
+    default:return[1,-2*c,1,1+al,-2*c,1-al];
+  }
+}
+function gang(k,f){const w=2*Math.PI*f/R,q=(a,b,c)=>{const r=a+b*Math.cos(w)+c*Math.cos(2*w),i=b*Math.sin(w)+c*Math.sin(2*w);return r*r+i*i};
+  return 10*Math.log10(Math.max(q(k[0],k[1],k[2]),1e-12)/q(k[3],k[4],k[5]))}
+const svg=(t,p,...k)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const[a,b]of Object.entries(p))e.setAttribute(a,b);e.append(...k);return e};
+const akt=()=>S.eq[E.ziel][E.n],lokal=w=>{Object.assign(akt().bands[E.band],w);setze({t:"eq-band",ziel:E.ziel,n:E.n,band:E.band,...w});eq()};
+// --- RTA: 60 Baender zu 1/6 Oktave ab 20 Hz, gemessen nach dem EQ, Skala rechts 0 bis -90 dBFS ---
+const rtaY=d=>klemm(-d/90,0,1)*H,T={an:false,q:null,weg:"",werte:null};
+function rtaMale(){
+  let p="";if(T.werte)T.werte.forEach((d,n)=>{const f=20*Math.pow(2,n/6),a=xf(f*Math.pow(2,-1/12))+1,b=xf(f*Math.pow(2,1/12))-1,y=rtaY(d);if(y<H)p+=`M${a.toFixed(1)} ${H}V${y.toFixed(1)}H${b.toFixed(1)}V${H}Z`});
+  $("rta").setAttribute("d",p);
+}
+function rta(){ // Verbindung nur, solange die EQ-Seite sichtbar und der Knopf an ist
+  const weg=T.an&&!document.hidden&&!$("eq-seite").hidden?`/api/rta/${E.ziel}/${E.n}`:"";
+  $("rtaan").textContent=T.an?"RTA ist an":"RTA einschalten";$("rtaan").setAttribute("aria-pressed",T.an);$("kurve").classList.toggle("rta",T.an);
+  if(weg==T.weg)return;
+  T.q?.close();T.q=null;T.weg=weg;T.werte=null;rtaMale();if(!weg)return;
+  T.q=new EventSource(weg);
+  T.q.onmessage=e=>{const n=JSON.parse(e.data);T.werte=n&&n.map((d,i)=>Math.max(d,T.werte?T.werte[i]-2.5:-140));rtaMale()}; // schnell hoch, langsam runter
+  T.q.onerror=()=>{T.werte=null;rtaMale()};
+}
+document.addEventListener("visibilitychange",()=>rta());
+const G=[],F={};
+// Knoepfe fuer die haeufigsten Filter: Name, bevorzugtes Band, Startwerte
+const SCHNELL={hochpass:["High Pass",0,{f:80,q:.71}],tiefen:["Low Shelf",1,{f:120,db:0,q:.71}],hoehen:["High Shelf",15,{f:8000,db:0,q:.71}]};
+function schnell(typ){
+  const[,platz,start]=SCHNELL[typ],e=akt(),frei=b=>b.typ=="glocke"&&!b.db;
+  const an=e.bands.findIndex(b=>b.typ==typ&&b.on);
+  if(e.on&&an>=0){E.band=an;return lokal({on:false})}
+  let n=an>=0?an:e.bands.findIndex(b=>b.typ==typ),w={on:true};
+  if(n<0){n=frei(e.bands[platz])?platz:e.bands.findIndex(frei);w={on:true,typ,...start}}
+  if(n<0)return alert("Alle 16 Bänder sind belegt. Setze zuerst ein Band auf 0 dB.");
+  E.band=n;if(!e.on){e.on=true;setze({t:"eq",ziel:E.ziel,n:E.n,on:true})}
+  lokal(w);
+}
+function baueEq(){
+  const s=$("kurve");
+  for(const f of[50,100,200,500,1000,2000,5000,10000])s.append(svg("line",{class:"netz",x1:xf(f),x2:xf(f),y1:0,y2:H}),svg("text",{x:xf(f)+4,y:H-6},f<1000?f+" Hz":f/1000+" kHz"));
+  for(const d of[-12,-6,0,6,12])s.append(svg("line",{class:d?"netz":"null",x1:0,x2:B,y1:yd(d),y2:yd(d)}),svg("text",{x:4,y:yd(d)-4},(d>0?"+":"")+String(d).replace("-","−")+" dB"));
+  s.prepend(svg("path",{id:"rta"}));
+  s.append(svg("g",{id:"rtaskala"},...[-20,-40,-60,-80].map(d=>svg("text",{x:B-4,y:rtaY(d)+4},"−"+-d+" dBFS"))),svg("path",{id:"linie"}));
+  for(let b=0;b<16;b++){
+    const g=G[b]=svg("g",{class:"band",tabindex:0,role:"button"},svg("circle",{r:13}),svg("text",{y:4},b+1));
+    g.onpointerdown=e=>{E.band=b;E.zug=true;g.setPointerCapture(e.pointerId);eq()};
+    g.onpointermove=e=>{if(!E.zug||E.band!=b)return;const r=s.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*B,y=(e.clientY-r.top)/r.height*H,w={f:Math.round(klemm(fx_(x),20,20000))};
+      if(!OHNE_DB.includes(akt().bands[b].typ))w.db=Math.round(klemm(dy(y),-18,18)*2)/2;lokal(w)};
+    g.onpointerup=g.onpointercancel=()=>{E.zug=false;holen()};
+    g.onfocus=()=>{if(E.band!=b){E.band=b;eq()}};
+    g.ondblclick=()=>lokal({db:0});
+    g.onkeydown=e=>{const a=akt().bands[b],w={ArrowUp:{db:klemm(a.db+.5,-18,18)},ArrowDown:{db:klemm(a.db-.5,-18,18)},ArrowRight:{f:Math.round(klemm(a.f*1.03+1,20,20000))},ArrowLeft:{f:Math.round(klemm(a.f/1.03-1,20,20000))}}[e.key];if(w){e.preventDefault();lokal(w)}};
+    s.append(g);
+  }
+  s.addEventListener("wheel",e=>{const g=e.target.closest(".band");if(!g)return;e.preventDefault();E.band=G.indexOf(g);lokal({q:Math.round(klemm(akt().bands[E.band].q*(e.deltaY<0?1.12:1/1.12),.1,18)*100)/100})},{passive:false});
+  const zahl=(key,text,min,max,step)=>{const i=F[key]=el("input",{type:"number",className:"feld",min,max,step});i.onchange=()=>{if(i.value!=="")lokal({[key]:klemm(+i.value,min,max)})};return el("label",{},text,i)};
+  for(const[typ,[name]]of Object.entries(SCHNELL)){const b=F["k_"+typ]=el("button",{textContent:name});b.onclick=()=>schnell(typ);$("schnell").append(b)}
+  F.titel=el("strong");F.an=el("button",{});F.an.onclick=()=>lokal({on:!akt().bands[E.band].on});
+  F.typ=el("select",{className:"feld"},...Object.entries(ART).map(([v,t])=>el("option",{value:v,textContent:t})));F.typ.onchange=()=>lokal({typ:F.typ.value});
+  $("bandfeld").append(F.titel,F.an,el("label",{},"Art",F.typ),zahl("f","Hz",20,20000,1),zahl("db","dB",-18,18,.5),zahl("q","Q",.1,18,.1));
+  $("eqwer").onchange=e=>{E.n=+e.target.value;eq()};$("eqwo").onchange=e=>{E.ziel=e.target.value;eq()};
+  $("rtaan").onclick=()=>{T.an=!T.an;rta()};
+  $("eqan").onclick=()=>setze({t:"eq",ziel:E.ziel,n:E.n,on:!akt().on});
+  $("eqnull").onclick=()=>setze({t:"eq-null",ziel:E.ziel,n:E.n});
+}
+function eq(){
+  if(!S)return;const e=akt();
+  const namen=S.clients.map((n,k)=>n||`Paar ${2*k+1}/${2*k+2} (kein Client)`);
+  if(E.namen!=namen.join("|")){E.namen=namen.join("|");$("eqwer").replaceChildren(...namen.map((t,k)=>el("option",{value:k,textContent:t})))}
+  for(const typ in SCHNELL)F["k_"+typ].setAttribute("aria-pressed",e.on&&e.bands.some(b=>b.typ==typ&&b.on));
+  rta();$("eqwer").value=E.n;$("eqwo").value=E.ziel;
+  $("eqan").textContent=e.on?"EQ ist an":"EQ einschalten";$("eqan").setAttribute("aria-pressed",e.on);$("kurve").classList.toggle("aus",!e.on);
+  const ks=e.bands.filter(b=>b.on&&(b.db||OHNE_DB.includes(b.typ))).map(koef);let p="";
+  for(let x=0;x<=B;x+=4){const f=fx_(x),d=ks.reduce((a,k)=>a+gang(k,f),0);p+=(x?"L":"M")+x+" "+klemm(yd(d),-5,H+5).toFixed(1)}
+  $("linie").setAttribute("d",p);
+  e.bands.forEach((b,i)=>{const d=OHNE_DB.includes(b.typ)?0:b.db;G[i].setAttribute("transform",`translate(${xf(b.f)} ${yd(d)})`);
+    G[i].setAttribute("class","band"+(i==E.band?" wahl":"")+(b.on?"":" stumm"));G[i].setAttribute("aria-label",`Band ${i+1}, ${ART[b.typ]}, ${b.f} Hz, ${db(d)}`)});
+  const b=e.bands[E.band];F.titel.textContent=`Band ${E.band+1}`;F.an.textContent=b.on?"An":"Aus";F.an.setAttribute("aria-pressed",b.on);F.typ.value=b.typ;
+  for(const k of["f","db","q"])if(document.activeElement!=F[k])F[k].value=b[k];
+  F.db.disabled=OHNE_DB.includes(b.typ);
+}
+baueEq();
+function seite(n){document.querySelectorAll(".seite").forEach(s=>s.hidden=s.id!=n);document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.seite==n));$("alleaus").hidden=n!="matrix-seite";rta()}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>seite(b.dataset.seite));seite("clients");
+function pegel(m){
+  for(const t of["in","out"])K[t].forEach((k,n)=>{
+    const d=m?20*Math.log10(Math.max(m[t][n],1e-6)):-120,z=Math.max(0,Math.min(1,(d+60)/60));
+    k.p=Math.max(z,m?k.p-.04:0);k.balken.style.transform=`scaleX(${k.p})`;
+    if(t=="out"){if(m&&m.clip>>n&1)k.clip=Date.now();k.pegel.classList.toggle("clip",Date.now()-(k.clip||0)<1500)}
+  });
+  C.forEach((c,k)=>{
+    c.pegel.forEach((x,s)=>x.i.style.transform=`scaleX(${K.in[2*k+s].p})`);
+    const p=Math.max(K.in[2*k].p,K.in[2*k+1].p);c.db.textContent=p>0?`${Math.round(p*60-60)} dB`.replace("-","−"):"kein Ton";
+  });
+}
+function status(ok,t){$("status").className=ok?"ok":"aus";if($("status").textContent!=t)$("status").textContent=t}
+$("alleaus").onclick=()=>setze({t:"alles-aus"});
+baue();
+async function holen(){while(sendet||warte.size)await new Promise(r=>setTimeout(r,60));try{S=await(await fetch("/api/state")).json();zeige();clients();eq()}catch{}}
+const q=new EventSource("/api/events");
+q.onmessage=e=>{
+  const d=JSON.parse(e.data);if(d.state&&!E.zug){S=d.state;zeige();clients();eq()}
+  if(d.dante){D=d.dante;dante()}
+  if(d.stat)statistik(d.stat);
+  pegel(d.meters);
+  if(d.running)status(true,"Ton läuft"+(d.meters.xruns?` · ${d.meters.xruns} Aussetzer`:""));
+  else status(false,"Kein Ton. Dante-Uhr fehlt oder Gerät startet noch.");
+};
+q.onerror=()=>{status(false,"Keine Verbindung zum Mischer");pegel(null)};
+</script>
+</body>
+</html>

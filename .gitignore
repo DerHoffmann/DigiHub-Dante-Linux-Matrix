@@ -1,0 +1,7 @@
+*.wav
+__pycache__/
+mischer/mischer
+mischer/mischer.neu
+mischer/*.log
+*.iso
+*.vhdx
